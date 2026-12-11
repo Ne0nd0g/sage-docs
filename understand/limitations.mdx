@@ -15,7 +15,9 @@ engagement around Sage.
 
 ## How releases are validated
 
-Sage requires Mythic v4, because native chat containers do not exist before v4.
+Sage requires Mythic v4.0.15 or later. Native chat containers do not exist before v4, and older v4
+servers cannot save Sage's channel status chips or give it the operation UUID that keys its saved
+state.
 
 Each release is validated by the offline suite, the repository-boundary guards, the repo-hygiene
 checks, and scripted tests of the assembled chat path. Any live run a release receives is reported
@@ -30,18 +32,20 @@ development, and those checks are not a release qualification. The
 Configurations that no release's notes report are not validated: other operating systems and
 architectures; other Mythic, Apollo, BloodHound CE, or BloodHound MCP revisions; other model
 providers, routes, and models; and payload types other than Apollo. Sage has code paths for
-several of them (four model providers, a generic payload adapter), and those code paths are not
+several of them (six model provider choices, a generic payload adapter), and those code paths are not
 evidence that the configuration works.
 
 ## Known limits
 
 - **Supervised mode is proven on one lab.** Live evidence for objective-led supervised mode comes
   only from GOAD with an Apollo foothold and one model route. Sage proposes and you approve each
-  guarded action, but the quality of its proposals on another engagement is not established. The
+  guarded action, but the quality of its proposals on another engagement is not established.
+  Except where Sage chooses the catalog steps toward an objective your message states, the
   Supervisor does not yet plan bounded subgoals: it can hand a specialist the whole objective, so a
   [step](/understand/authority-modes#bounded-supervised-steps) runs until one of its limits or an
-  error. A catalog step runs only an action that current evidence supports; when the Supervisor
-  selects one Sage cannot bind, the request ends blocked before any card instead of re-scoping.
+  error. A catalog step runs only an action that current evidence supports; when a specialist
+  proposes one Sage cannot bind, the proposal goes back to it with the reason before any card, and
+  a step that keeps proposing it ends.
 - **A closing can claim a result in plain prose.** Sage withholds a supervised closing with no step
   behind it only when it carries one of Sage's own step-report forms. A closing that claims a result
   in plain prose still reaches you, so check the tasks in Mythic before you rely on a reported
@@ -74,9 +78,18 @@ evidence that the configuration works.
   left open only in an operation with an active bot account assigned. Autonomous work is never
   restarted. See
   [What a restart does to your chats](/configuration/runtime-state#what-a-restart-does-to-your-chats).
-- **Coding-agent connections are experimental and do no work yet.** In 0.4.0, `/acp` connects a chat
+- **Coding-agent connections are experimental and do no work yet.** As of 0.5.0, `/acp` connects a chat
   to a Codex worker you build and run yourself, and selects a model; Sage sends it no prompt. A Sage
   reinstall deletes the worker's settings. See [Connect a coding agent](/guides/coding-agent).
+- **The Sandbox needs a recent kernel inside Mythic's container.** There, Sage uses its confined
+  `local` executor, which needs Linux 6.12 or later on the Docker host and shares its kernel. On
+  older kernels, including the general-availability kernels of Ubuntu 22.04 and 24.04 and of
+  Debian 12, the Sandbox is unavailable. See
+  [Sandbox executors](/reference/tools-and-capabilities#sandbox-executors).
+- **Ghostwriter drafting needs an OpenAI-family provider.** Drafting a new finding with
+  `/report ghostwriter` needs a chat on OpenAI, LiteLLM Gateway, or Custom, served by a model that
+  accepts a strict JSON response schema. Ghostwriter questions in chat work with every provider.
+  See [Ghostwriter](/guides/ghostwriter).
 - **macOS Docker Desktop and OrbStack need a database override.** See
   [SQLite on macOS](/configuration/runtime-state#sqlite-on-macos).
 

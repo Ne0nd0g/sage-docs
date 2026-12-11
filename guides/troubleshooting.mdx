@@ -21,15 +21,16 @@ when Mythic runs under Docker Desktop or OrbStack on macOS, where the bind-mount
 directory goes through a file-sharing layer. Move the databases inside the container with two
 `.env` lines: see [SQLite on macOS](/configuration/runtime-state#sqlite-on-macos).
 
-## Autonomous solves are refused, or the BloodHound chip is not connected
+## Goal requests are refused, or the BloodHound chip is not connected
 
 The BloodHound chip shows `not configured` when no BloodHound URL or token is set for the chat, and
 `unavailable` when BloodHound is configured but did not connect or did not answer a read; hover
 over the chip for the reason. When a connect fails, the container log shows a `WARNING` that starts
 `BloodHound auto-connect (chat):` and names the missing credentials, never their values. Sage does
 not retry a credential set that already failed, and every later turn repeats the cause as
-`Last failure: …`. Ordinary conversation and supervised chats keep working; autonomous solves fail
-closed because they cannot plan without the graph. Fix the credentials and run `/bloodhound`: see
+`Last failure: …`. Conversation, and supervised chats without a goal, keep working; requests that
+Sage's controller runs (auto mode, and supervised requests in a channel with a goal) fail closed
+because the controller cannot plan without the graph. Fix the credentials and run `/bloodhound`: see
 [When BloodHound is not connected](/guides/bloodhound#when-bloodhound-is-not-connected).
 
 A bare `McpError: Connection closed` with no explanation means the Sage build predates that
@@ -47,7 +48,9 @@ run `/bloodhound force`. See [Ingest readiness](/guides/bloodhound#ingest-readin
 ## `/mcp connect` is refused before it connects
 
 The connect request has no `sage_execution_class`, so it defaults to `unclassified` and is
-refused. Add `"sage_execution_class":"non_target_control_plane"` to the request. See
+refused. Add `"sage_execution_class":"non_target_control_plane"` to the request. From 0.5.0, a
+request is also refused when it sets `session_kwargs` keys other than `read_timeout_seconds` on an
+`sse` or `http` server, or `"terminate_on_close":false` on an `http` server: remove them. See
 [Connecting MCP servers](/guides/mcp-servers).
 
 ## An MCP tool always asks for approval, or is denied in conversation
@@ -67,10 +70,11 @@ the token is missing a read scope. See
 Builds before `v0.3.0` gated tasking on `callback.write` instead of `task.write`, so a token with
 only `task.write` lost its tasking tools there.
 
-## Conversation mode does not act, even with Autonomous Solve on
+## Conversation mode does not act, even with a channel goal
 
-This is expected. Conversation mode stays read-only, and Sage ignores the Autonomous Solve toggle
-there and says so once in the chat. Switch the channel to Supervised with `/mode supervised` to
+This is expected. Conversation mode stays read-only, and Sage ignores a channel goal there and says
+so once in the chat. The **Autonomous Solve** field of earlier releases is retired; a channel goal,
+set with `/goal`, replaces it. Switch the channel to Supervised with `/mode supervised` to
 approve actions one at a time. See [Authority modes](/understand/authority-modes).
 
 ## An approved task ended without a confirmed result
@@ -92,7 +96,9 @@ message's metadata.
 A restart leaves the request Sage was answering open in Mythic, and Mythic accepts no new prompt in
 that channel until it ends. Sage closes or settles such requests when Mythic sends the container
 its startup message, which Mythic sends only to an operation with an active bot account assigned to
-it. Without one, use Cancel on the open request in Mythic to free the channel. See
+it. Without one, use Cancel on the open request in Mythic to free the channel. A message you sent
+while Sage restarted stays open for Mythic's delivery window (75 seconds) so the restarted Sage can
+answer it once. See
 [Requests a restart left open](/configuration/runtime-state#requests-a-restart-left-open).
 
 ## A Continue saved decision / Stop card appeared after a restart
@@ -128,6 +134,44 @@ Sage `v0.2.0` writes some runtime state into the service directory as root, whic
 `mythic-cli install` by a non-root user. Archive that state with `sudo` before reinstalling. From
 `v0.3.0`, Sage runs as the service directory's owner and hands root-owned files from earlier
 versions back on first start. See [Clean resets](/configuration/runtime-state#clean-resets).
+
+## The provider cannot be reached or does not answer
+
+A notice that starts "The model provider's endpoint could not be reached" or "The model provider
+gave no answer within N seconds" is not a rejection: check that the endpoint is reachable from Sage
+and that the provider is answering. See
+[When the provider cannot be reached](/guides/models#when-the-provider-cannot-be-reached-or-does-not-answer).
+
+## An OpenAI chat changed API after the upgrade
+
+From 0.5.0, a chat on **OpenAI** that reaches OpenAI's own API with **OpenAI API** left blank
+everywhere sends Responses instead of Chat Completions. To stay on Chat Completions, set
+**OpenAI API** to **Chat Completions**. See [OpenAI Responses API](/guides/models#openai-responses-api).
+
+## Phoenix asks for a sign-in
+
+From 0.5.0, Phoenix turns its sign-in on whenever it listens beyond the local host, which the
+shipped `.env` sets. Sign in as `admin@localhost` with the shipped first password, then change it,
+or set `PHOENIX_HOST=127.0.0.1` to keep Phoenix on the Mythic host. See
+[Observability](/configuration/observability#sign-in).
+
+## The Watcher stops every scan as `unconfigured`
+
+The Watcher's bot token does not hold exactly the scopes the Watcher needs. A token created before
+0.5.0 lacks `payload.read`: reissue it with that scope added. See
+[The Watcher's bot token](/guides/findings-watcher#the-watchers-bot-token).
+
+## `/sandbox` replies `unavailable`
+
+Sage found no Sandbox executor where it runs. Inside Mythic's container, the Sandbox needs Linux
+6.12 or later on the Docker host. See
+[Sandbox executors](/reference/tools-and-capabilities#sandbox-executors).
+
+## `/report ghostwriter` drafts nothing
+
+Run `/report ghostwriter check`: it shows each Ghostwriter setting and where it came from, your
+Ghostwriter role, and whether the report is visible. Drafting a new finding needs a chat on OpenAI,
+LiteLLM Gateway, or Custom. See [Ghostwriter](/guides/ghostwriter).
 
 ## Sage or the Phoenix UI stops responding
 

@@ -27,15 +27,18 @@ When this page and the repository document disagree, the repository document is 
 - Do not put secrets in scripts, skills, logs, or public artifacts. `read_credentials` can place
   raw secrets in model context and traces; use it deliberately.
 - Retained identity and membership observations are shared across assisted chats in the same
-  Mythic operation engagement and persist across Sage restarts. `/report` shows what has been
+  Mythic operation, identified by its operation UUID, and persist across Sage restarts. `/report` shows what has been
   retained; a reported identity or host membership does not prove current authentication or access.
 - The optional Slack hook emits only a fixed generic change notice: never operation, finding,
   host, user, domain, credential, task, or file values. Full findings stay in native Mythic chat
   inside your trusted deployment.
 - Model providers receive everything a request carries, potentially including raw credentials, task
   output, and file content. Sage does not verify a provider's residency, training, or retention
-  policy; disable provider logging or retention where your rules require it.
-- On the direct OpenAI Responses route, Sage sends requests with `store: false` and replays the
+  policy; disable provider logging or retention where your rules require it. The LiteLLM Gateway
+  and Custom providers require an explicit API Endpoint, so their key is never sent to OpenAI's
+  default endpoint; what the gateway or server logs, caches, and forwards is yours to configure.
+- On the direct OpenAI Responses route, the default for the OpenAI provider on OpenAI's own API,
+  Sage sends requests with `store: false` and replays the
   history and the model's encrypted reasoning itself. Each request also carries the
   [safety identifier](/guides/models#openai-safety-identifier), when you set one, and the selected
   [Daybreak](/guides/models#openai-daybreak) program. Other retention follows your OpenAI project's
@@ -43,6 +46,23 @@ When this page and the repository document disagree, the repository document is 
   a named, non-default OpenAI project approved for the program, keep its API key in the `API_KEY`
   user secret or the container environment rather than plaintext chat configuration, and choose a
   stable pseudonymous safety identifier that is not a username or email address.
+- Phoenix's trace database holds prompts, model inputs and outputs, and tool calls and results,
+  which may include credentials. Phoenix asks for a sign-in whenever it listens beyond the local
+  host, as the shipped `.env` sets it to; change the shipped `admin@localhost` password, or set
+  `PHOENIX_HOST=127.0.0.1`. `.phoenix/sage-phoenix-secrets.json` holds Phoenix's session and admin
+  secrets: treat it as a credential and archive it with the trace database. Neither secret is
+  passed to MCP servers. See [Observability](/configuration/observability#sign-in).
+- [Ghostwriter](/guides/ghostwriter) is optional. `/report ghostwriter` writes drafted finding
+  text, entity names (accounts, computers, Group Policy Objects, domains), and short redacted
+  quotes of the proving tasks' output into the report, and puts the Mythic task and callback
+  numbers, commands, operator names, and times behind each proof in the consultant-only Finding
+  Guidance. Values in Mythic's credential store are screened out of every field. The drafting model
+  call sends weakness classes, entity names, BloodHound facts, and findings-library titles to the
+  chat's model provider, never task output. In chat, what the read-only Ghostwriter specialist
+  reads enters model context and goes to the model provider. Each operator's token comes only from
+  their own `GHOSTWRITER_API_KEY` user secret and is never stored in chat settings, conversation
+  state, checkpoints, tool arguments, or logs, so Ghostwriter's own access control applies. Erase
+  drafts in Ghostwriter; an operation-memory wipe does not reach them.
 - `sage.db` keeps the state a chat needs to [continue after a restart](/configuration/runtime-state#what-a-restart-does-to-your-chats),
   including conversation messages and pending approvals. A paused request's saved state holds
   identities, counters, and digests, never text bodies or argument values. Restrict access to the
