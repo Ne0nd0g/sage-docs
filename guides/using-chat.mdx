@@ -84,11 +84,10 @@ other command is removed before its card. If the command schema or selected regi
 before issuance, Sage stops and requires a fresh proposal.
 
 If an accepted task has not returned a confirmed result by the wait deadline, Sage reports the
-exact Mythic task ID with an incomplete-observation notice, and a request without a goal ends
-there. The task's outcome is still unknown; Sage does not silently re-issue it. A fresh request can
-inspect that task's output before you decide whether to approve another action. A goal request can
-go on past such a task, but it issues no later task until Mythic shows that task finished,
-successfully or not.
+exact Mythic task ID with an incomplete-observation notice. The task's outcome is still unknown;
+Sage does not silently re-issue it, and it issues no later task in the same request until Mythic
+shows that task finished, successfully or not. A fresh request can inspect that task's output
+before you decide whether to approve another action.
 
 A task can also end the wait while its Mythic completion handler, such as a credential parser, has
 not finished; Sage then says so, and says that credentials or files the handler registers may not
