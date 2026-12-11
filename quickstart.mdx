@@ -3,13 +3,15 @@ title: "Quickstart"
 description: "Install Sage into a running Mythic server and hold your first conversation."
 ---
 
-This page takes you from a running Mythic v4 install to your first Sage conversation.
+This page takes you from a running Mythic v4.0.15 or later install to your first Sage conversation.
 
 <Steps>
   <Step title="Check the requirements">
-    Sage requires **Mythic v4**: it is a native chat container, and earlier Mythic versions have no
-    native chat support. Model-provider credentials or an OpenAI-compatible endpoint are required
-    before your first conversation.
+    Sage requires **Mythic v4.0.15 or later**: it is a native chat container, and earlier Mythic
+    versions have no native chat support. Older v4 servers are not supported either: they cannot
+    save Sage's channel status chips, and they do not give operators read access to the operation
+    UUID that selects Sage's ledger, retained reports, and saved chats. Model-provider credentials or an
+    OpenAI-compatible endpoint are required before your first conversation.
   </Step>
   <Step title="Install Sage">
     From your Mythic directory, install Sage the same way as any agent:

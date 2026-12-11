@@ -1,17 +1,27 @@
 ---
 title: "Custom TLS certificates"
-description: "Trust private CAs for model endpoints, MCP servers, and BloodHound, in addition to the public roots."
+description: "Trust private CAs for model endpoints, MCP servers, BloodHound, and Ghostwriter, in addition to the public roots."
 ---
 
 If a service Sage connects to over HTTPS presents a certificate signed by a private CA, put the CA
-bundle at `certs/bundle.pem` inside Sage's directory. Typical cases are a self-hosted model
-gateway such as a LiteLLM proxy, an HTTP or SSE [MCP server](/guides/mcp-servers), and a BloodHound
-CE instance behind an internal certificate.
+bundle at `certs/bundle.pem` inside Sage's directory. Typical cases are a model gateway such as a
+LiteLLM gateway or another OpenAI-compatible server, an HTTP or SSE
+[MCP server](/guides/mcp-servers), a BloodHound CE instance, and a
+[Ghostwriter](/guides/ghostwriter) server behind an internal certificate.
 
 At startup Sage concatenates it with the system CA store, writes `certs/combined-bundle.pem`, and
 points `SSL_CERT_FILE` at the result; private CAs are trusted **in addition to** the public
-roots, not instead of them. An `SSL_CERT_FILE` you set yourself takes precedence, and Sage leaves
+roots, not instead of them. Sage replaces `combined-bundle.pem` in one step, so a client that loads
+it during a refresh reads either the previous complete bundle or the new one, and a failed refresh
+keeps the previous bundle. An `SSL_CERT_FILE` you set yourself takes precedence, and Sage leaves
 it alone. Without a `bundle.pem`, Sage logs that it is using system defaults and carries on.
+
+The OpenAI and Anthropic SDKs connect to model providers through httpx2, and HTTP and SSE MCP
+servers connect through httpx2 as well; both honor `SSL_CERT_FILE`. Ghostwriter requests verify
+against the same bundle, hostname included. Without a `bundle.pem` or `SSL_CERT_FILE`, each client
+falls back to its own default trust: the OpenAI and Anthropic SDKs' default connection uses the
+operating system's certificate store, while other clients can use the `certifi` bundle instead. Set
+`bundle.pem` when every connection should share one trust.
 
 A trusted bundle is the alternative to turning verification off. An MCP server you would
 otherwise connect with `"ssl_verify":false` verifies normally once its CA is in the bundle.

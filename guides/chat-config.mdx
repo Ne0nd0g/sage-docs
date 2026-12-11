@@ -45,13 +45,13 @@ runs as a read-only conversation using the provider defaults.
 <Accordion title="Model selection">
   | Field | What it does |
   |---|---|
-  | Provider | Which model provider to use: OpenAI (default), AWS Bedrock, Anthropic, or Ollama. Bedrock uses the AWS quad below; the others use API Key / API Endpoint. |
-  | Model | The model name for that provider, for example `gpt-5.5-cyber-preview` or `claude-sonnet-5`. Changing it later, or running `/model <name>`, continues the chat with the new model. |
-  | OpenAI API | OpenAI provider only. **Chat Completions** or **Responses**; **Use configured default** falls back to the `SAGE_OPENAI_API` user secret, then the container environment, and with neither keeps the adapter's usual route. Some OpenAI models, including the -cyber models from GPT-5.6 Cyber on, need Responses. API Endpoint stays the base URL; Sage adds `/responses` or `/chat/completions` itself. |
-  | OpenAI Daybreak | OpenAI provider only. **Off** (standard safeguards), **Blue**, or **Red**. The default falls back to the `SAGE_OPENAI_ACCESS_PROGRAM` user secret, then the container environment; on Responses with neither, Sage sends Off, never the OpenAI project's own default program. Any value, Off included, whether chosen here or inherited from the user secret or the environment, requires OpenAI API = **Responses**. Blue and Red need an OpenAI project approved for that program. |
-  | OpenAI Safety Identifier | Optional, OpenAI provider only. A stable pseudonym for the person using the chat, sent as `safety_identifier`. Use the same value for the same person, and never a username or email address. Falls back to the `SAGE_OPENAI_SAFETY_IDENTIFIER` user secret, then the container environment. |
-  | Reasoning Effort | Optional, OpenAI provider only, from None up to Maximum. **Use configured default** falls back to the `SAGE_REASONING_EFFORT` user secret, then the container environment; with neither, Sage sends no effort and the provider's default for the model applies. A value chosen here, None included, is sent as chosen. Supported values depend on the model. |
-  | Provider Retry Policy | Optional OpenAI-compatible retry preset. Off uses the provider SDK defaults; Transient v1 retries confirmed temporary 429 and 503 responses with bounded waits. Blank uses `SAGE_PROVIDER_RETRY_POLICY` from the environment if set. |
+  | Provider | Which model provider to use: OpenAI (default), LiteLLM Gateway, Custom (OpenAI-compatible), AWS Bedrock, Anthropic, or Ollama. OpenAI calls OpenAI's API. LiteLLM Gateway calls your LiteLLM gateway, and Custom calls any other server that speaks the OpenAI API; both need API Endpoint. Bedrock uses the AWS quad below; Anthropic and Ollama use API Key / API Endpoint. Changing the provider starts a new chat. |
+  | Model | The model name for that provider, for example `gpt-5.5-cyber-preview` or `claude-sonnet-5`; for LiteLLM Gateway, the gateway's model alias. Changing it later, or running `/model <name>`, continues the chat with the new model. |
+  | OpenAI API | OpenAI, LiteLLM Gateway, and Custom. **Chat Completions** or **Responses**; **Use configured default** falls back to the `SAGE_OPENAI_API` user secret, then the container environment. With neither, OpenAI's own API (`api.openai.com`) uses Responses, and a gateway, a custom server, or OpenAI pointed at any other endpoint uses Chat Completions. Some OpenAI models, including the -cyber models from GPT-5.6 Cyber on, need Responses. Not every gateway or server supports every Responses field. API Endpoint stays the base URL; Sage adds `/responses` or `/chat/completions` itself. |
+  | OpenAI Daybreak | OpenAI, LiteLLM Gateway, and Custom. **Off** (standard safeguards), **Blue**, or **Red**. The default falls back to the `SAGE_OPENAI_ACCESS_PROGRAM` user secret, then the container environment; on Responses with neither, Sage sends Off, never the OpenAI project's own default program. Any value, Off included, whether chosen here or inherited from the user secret or the environment, requires the Responses API: OpenAI API = **Responses**, or **Use configured default** on OpenAI's own API. Blue and Red need an OpenAI project approved for that program. |
+  | OpenAI Safety Identifier | Optional; OpenAI, LiteLLM Gateway, and Custom. A stable pseudonym for the person using the chat, sent as `safety_identifier`. Use the same value for the same person, and never a username or email address. Falls back to the `SAGE_OPENAI_SAFETY_IDENTIFIER` user secret, then the container environment. |
+  | Reasoning Effort | Optional; OpenAI, LiteLLM Gateway, and Custom; from None up to Maximum. **Use configured default** falls back to the `SAGE_REASONING_EFFORT` user secret, then the container environment; with neither, Sage sends no effort and the provider's default for the model applies. A value chosen here, None included, is sent as chosen. Supported values depend on the model. |
+  | Provider Retry Policy | Optional retry preset for OpenAI, LiteLLM Gateway, and Custom. Off uses the provider SDK defaults; Transient v1 retries confirmed temporary 429 and 503 responses with bounded waits. Blank uses `SAGE_PROVIDER_RETRY_POLICY` from the environment if set. |
 
   Changing Model, OpenAI API, OpenAI Daybreak, OpenAI Safety Identifier, or Reasoning Effort on an
   existing chat keeps its conversation. When and how to use the OpenAI settings is in
@@ -65,14 +65,14 @@ runs as a read-only conversation using the provider defaults.
 <Accordion title="Authority">
   | Field | What it does |
   |---|---|
-  | Mode | Conversation (default) is read/response-only and cannot execute external tools. Supervised permits model-proposed guarded work only after exact operator approval. Autonomous runs the execution kernel unattended. |
-  | Autonomous Solve | Force deterministic multi-hop solving for this session. In supervised mode, controller moves still require approval and completion requires objective evidence. Off keeps supervised requests on the scoped graph workflow. Mode=Autonomous always enables objective solving. Ignored in Conversation mode, which stays read-only; Sage says so once in the chat. |
-  | Policy | Hybrid (default) has the model select from the complete deterministic admissible frontier at real branches or after supervised Respond guidance. Symbolic keeps deterministic first-admissible selection and cannot interpret Respond guidance. LLM calls the model on every nonempty frontier. |
+  | Mode | Whether actions need approval. Conversation (default) is read-only and runs no external actions. Supervised runs each guarded action only after you approve it. Autonomous runs actions without approval and pursues its prompt as the objective. |
+  | Policy | Hybrid (default) has the model select from the complete deterministic admissible frontier at real branches or after supervised Respond guidance. Symbolic keeps deterministic first-admissible selection and cannot interpret Respond guidance. LLM calls the model on every nonempty frontier. Policy governs Sage's controller, which runs `auto` requests and supervised requests with a goal; supervised requests without a goal use the agent graph. |
   | Max Steps | Cap on model steps for each chat request; halts a runaway loop. Defaults to 200; 0 means unlimited. |
 
-  <Frame>
-    ![The Mode, Autonomous Solve, Policy, and Max Steps fields at their defaults: Conversation, off, Hybrid, and 200](/assets/new-ai-chat/authority.png)
-  </Frame>
+  No dialog field decides when a request stops: a channel goal, set in the chat with
+  `/goal <text>`, does. See [Channel goals](/understand/authority-modes#channel-goals). The **Autonomous
+  Solve** field of earlier releases is retired; a Supervised or Autonomous channel that had it on
+  keeps its behavior through a migrated "each prompt is the goal" entry.
 </Accordion>
 
 <Accordion title="Behavior">
@@ -88,8 +88,8 @@ runs as a read-only conversation using the provider defaults.
 
   | Field | What it does |
   |---|---|
-  | API Endpoint | The endpoint for the selected provider (non-Bedrock). |
-  | API Key | The key for the selected provider. Stored in plaintext channel config if entered here; to keep it hidden, leave blank and set the `API_KEY` user secret instead. |
+  | API Endpoint | The base URL for the selected provider (non-Bedrock). Required for LiteLLM Gateway (the gateway URL) and Custom (the server URL); without it Sage refuses the chat before any request. Optional for OpenAI, where blank means `https://api.openai.com/v1`. |
+  | API Key | The key for the selected provider; for LiteLLM Gateway, the gateway key, not an upstream vendor key. Stored in plaintext channel config if entered here; to keep it hidden, leave blank and set the `API_KEY` user secret instead. |
   | AWS_ACCESS_KEY_ID | Bedrock access key ID. |
   | AWS_SECRET_ACCESS_KEY | Bedrock secret access key. |
   | AWS_SESSION_TOKEN | Bedrock session token. |
@@ -118,10 +118,25 @@ runs as a read-only conversation using the provider defaults.
   </Frame>
 </Accordion>
 
+<Accordion title="Ghostwriter">
+  Optional. With them unset, `/report ghostwriter` names the missing setting and calls nothing, and
+  Sage offers no Ghostwriter reads in chat.
+
+  | Field | What it does |
+  |---|---|
+  | Ghostwriter URL | Ghostwriter's address for `/report ghostwriter` and Ghostwriter questions in chat: a bare `https` address with no path, for example `https://ghostwriter.example`. Falls back to the `GHOSTWRITER_URL` user secret, then the container environment. |
+  | Ghostwriter Report ID | The number of the Ghostwriter report that `/report ghostwriter` drafts findings into. Falls back to the `GHOSTWRITER_REPORT_ID` user secret, then the container environment. |
+
+  Your Ghostwriter API token is not a chat field. Add it in Mythic under **Settings**, **My
+  Settings**, **Secrets**, as `GHOSTWRITER_API_KEY`. Sage reads it only from the user secret of the
+  operator who sent the request, never from the chat or the environment, so each operator works in
+  Ghostwriter as themselves. See [Ghostwriter](/guides/ghostwriter).
+</Accordion>
+
 ## Watching a channel
 
 The chip row above the transcript reports the live configuration and connection state: provider,
-model, mode, policy, Max Steps, tool counts, BloodHound state and MCP connectivity, and the round
-count. You can set the same fields mid-engagement with the pencil icon on the channel header, or
+model, mode, goal, policy, Max Steps, tool counts, BloodHound state and MCP connectivity, and the
+round count. You can set the same fields mid-engagement with the pencil icon on the channel header, or
 click the Model chip to run `/model`; see
 [Reading the chips](/guides/using-chat#reading-the-chips).

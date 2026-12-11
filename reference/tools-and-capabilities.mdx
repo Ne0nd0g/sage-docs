@@ -30,6 +30,10 @@ at runtime:
     parameter group, fills declared defaults, and checks required parameters and allowed choices.
     A task that does not fit comes back to the model as a specific correction instead of a
     rejected Mythic task. In supervised mode, the resolved command is what the approval card shows.
+    A supervised step that issues a raw task names its one command, and Sage refuses a command
+    the step's callback has not loaded, listing the commands it has. Checks that would refuse a
+    task after you accept it also run, read-only, before its card, so you do not spend an approval
+    on a task that cannot run; every check runs again after you accept.
   </Step>
 </Steps>
 
@@ -112,7 +116,7 @@ scopes, including read scopes for read-only tools; see
 | `create_payload` | Create a new Mythic payload | Guarded | `payload.write` |
 | `download_payload` | Download a built payload for reuse; returns a Mythic file reference | Read-only | None |
 | `delete_payload` | Soft-delete a payload after verifying it has no callbacks | Guarded | `payload.write` |
-| `sandbox_exec` | Run untrusted code in an isolated, ephemeral sandbox container | Guarded | None (local only) |
+| `sandbox_exec` | Run untrusted code in Sage's isolated, ephemeral sandbox: a throwaway container or a confined local process (see [Sandbox executors](#sandbox-executors)) | Guarded | None (local only) |
 
 Each agent receives only its share of this list: the Mythic Operator handles callbacks, tasking,
 files, staged tools, credentials, tradecraft, capabilities, and the two ledger tools; the Mythic
@@ -123,6 +127,31 @@ the current list; it is deterministic and makes no model call.
 
 BloodHound graph tools come from the external BloodHound MCP server, not from Sage's own code. See
 [BloodHound](/guides/bloodhound) and [MCP servers](/guides/mcp-servers).
+
+The optional Ghostwriter specialist holds seven read tools that call Ghostwriter, not Mythic, so
+they need no Mythic scope: `ghostwriter_list_projects`, `ghostwriter_get_project`,
+`ghostwriter_report_findings`, `ghostwriter_get_report_finding`, `ghostwriter_search_library`,
+`ghostwriter_oplog_entries`, and `ghostwriter_get_oplog_entry`. They read with the requesting
+operator's own Ghostwriter token and cannot add, edit, complete, or delete anything. See
+[Ghostwriter](/guides/ghostwriter).
+
+### Sandbox executors
+
+`sandbox_exec`, which the Sandbox agent and `/sandbox` use, runs on the first executor available
+where Sage runs:
+
+| Executor | When | Isolation |
+|---|---|---|
+| `container` | Sage reaches a Docker engine, as when it runs as a local process on a Docker host | A throwaway `sage-sandbox` container with no network or mounts, a read-only root, dropped capabilities, memory and process caps, a non-root user, and a hard timeout |
+| `local` | No Docker engine, and the kernel has Landlock ABI 6 or later (Linux 6.12 or later). This is the case when Sage runs as Mythic's `sage` container, which has no Docker socket. | A confined child process of Sage in a fresh private scratch folder with an empty environment. Landlock limits it to the system libraries and that folder and blocks TCP, signals, and abstract sockets; a seccomp filter denies sockets, `ptrace`, `io_uring`, `bpf`, the keyring, and leaving its process group; CPU time, memory, file size, open files, and processes are capped, with a hard timeout. |
+| None | Neither | The Supervisor does not offer the Sandbox, `sandbox_exec` is withheld, and `/sandbox` replies `unavailable` with the reason. |
+
+Each result names its `executor`. The `local` executor shares the host kernel and has no cgroup
+limits, so it is weaker than a container or a virtual machine. It has no network, so it cannot
+install packages, and it does not run while Sage runs as root. On older kernels, including the
+general-availability kernels of Ubuntu 22.04 and 24.04 and of Debian 12, the Sandbox is unavailable
+when Sage runs as Mythic's container. Sage never mounts the Docker socket into its container.
+Sandbox output is diagnostic only, never engagement evidence.
 
 ## Minimum bot token scopes
 
@@ -154,9 +183,9 @@ no callbacks, no task output, or no files.
 | `payload.read` | Resolve each callback's payload type, and read built payloads and their C2 configuration. Without it, Sage cannot tell which agent a callback runs. |
 | `task.read` | Read task history. |
 | `response.read` | Read task output. |
-| `operation.read` | Read the Mythic operation. |
-| `operator.read` | Read which operator issued each task, which ledger reconciliation and operation memory record. |
-| `eventlog.write` | Store and read the marker in the operation's event log that identifies its [Engagement State Ledger](/guides/engagement-ledger). Without it, Sage cannot create that marker, and the ledger is unavailable in an operation that does not have one yet. |
+| `operation.read` | Read the Mythic operation, including its operation UUID, which selects the operation's [Engagement State Ledger](/guides/engagement-ledger), retained `/report` observations, and saved chats. Without it, the ledger reports unavailable and `/report` refuses. |
+| `operator.read` | Read which operator issued each task, which ledger reconciliation records and `/report ghostwriter` names in a finding's consultant-only guidance. |
+| `eventlog.write` | Read, once per operation, the engagement marker that releases before 0.5 wrote in the operation's event log, to move the data they saved to the operation UUID (see [Runtime state and resets](/configuration/runtime-state)); and post a warning to the event log when BloodHound is not connected. Sage no longer writes the marker. Without this scope, data an earlier release saved for the operation cannot be matched to it. |
 | `file.read` | List and download files in Mythic's file store. It is Sage's preflight gate for `ingest_collection`, which downloads collections this way, and `list_staged_tools` uses it to check whether Mythic already holds a staged binary. |
 
 Payload type, command, and command-parameter metadata need no scope, so the discovery tools work
@@ -235,9 +264,9 @@ container file browser lists their folders in its top folder, so you can change 
 [Edit Sage's files from Mythic](/configuration/edit-files-from-mythic).
 
 - **Agent prompts.** Each agent's system prompt is a markdown file in
-  `Payload_Type/sage/prompts/`, one per agent from `supervisor.md` to `sandbox.md`. Edit a file
-  and start a new chat: each new session re-reads every prompt, so your change takes effect
-  without a restart. A restart is only needed for code changes. This is how you ship your own
+  `Payload_Type/sage/prompts/`, one per agent, such as `supervisor.md` and `ghostwriter.md`.
+  Edit a file and start a new chat: each new session re-reads every prompt, so your change takes
+  effect without a restart. A restart is only needed for code changes. This is how you ship your own
   playbook with an engagement.
 - **The TTP library.** `Payload_Type/sage/ttps/` holds over two hundred markdown tradecraft
   files covering Active Directory attack paths, ADCS abuse, ACL chains, and failure triage,

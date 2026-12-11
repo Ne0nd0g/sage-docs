@@ -1,6 +1,6 @@
 ---
 title: "Choose and change a model"
-description: "Pick a provider and route for a Sage chat, change a chat's model without losing its conversation, and set the OpenAI Responses, Daybreak, safety identifier, and reasoning-effort options."
+description: "Pick a provider and route for a Sage chat, including a LiteLLM gateway or another OpenAI-compatible server, change a chat's model without losing its conversation, and set the OpenAI API, Daybreak, safety identifier, and reasoning-effort options."
 ---
 
 Every Sage chat calls one model through one provider. You choose both in the chat's configuration
@@ -22,26 +22,41 @@ variable names, and [Chat channel configuration](/guides/chat-config) describes 
 
 ## Providers and routes
 
-| Provider | What it uses |
+| Provider (value) | What it uses |
 |---|---|
-| `openai` (the default, also used when **Provider** is blank) | **API Key** and **API Endpoint** |
-| `bedrock` | The four AWS fields: access key ID, secret access key, session token, and region |
-| `anthropic` | **API Key** and **API Endpoint** |
-| `ollama` | **API Key** and **API Endpoint** |
+| **OpenAI** (`openai`, the default, also used when **Provider** is blank) | **API Key** and **API Endpoint**; a blank endpoint means `https://api.openai.com/v1` |
+| **LiteLLM Gateway** (`litellm`) | **API Endpoint** (required: the gateway URL), **API Key** (the gateway key), and **Model** (the gateway's model alias) |
+| **Custom (OpenAI-compatible)** (`openai_compatible`) | **API Endpoint** (required: the server's base URL) and **API Key** |
+| **AWS Bedrock** (`bedrock`) | The four AWS fields: access key ID, secret access key, session token, and region |
+| **Anthropic** (`anthropic`) | **API Key** and **API Endpoint** |
+| **Ollama** (`ollama`) | **API Key** and **API Endpoint** |
 
-These four are the tested set. Sage builds the model through LangChain's `init_chat_model`, so
-other providers LangChain supports may work, but they are unverified.
+OpenAI, LiteLLM Gateway, AWS Bedrock, Anthropic, and Ollama are the tested set. OpenAI, LiteLLM
+Gateway, and Custom all use LangChain's OpenAI adapter; Custom is for any other server that speaks
+the OpenAI API, and individual servers behind it are unverified. Sage builds the model through
+LangChain's `init_chat_model`, so other providers LangChain supports may work, but they are
+unverified. The Sage Watcher's **Provider** field offers the same six choices.
 
-The `openai` provider speaks the OpenAI API, which most inference servers and gateways implement.
-Point **API Endpoint** at any server that exposes it: a self-hosted model, an internal gateway, or
-a [LiteLLM](https://docs.litellm.ai/docs/simple_proxy) proxy in front of other providers. Through a
-proxy, the proxy decides which API route and reasoning efforts reach the model. Sage sends what you
-selected and does not infer a proxy's capabilities from a model name.
+Choose **LiteLLM Gateway** for a [LiteLLM](https://docs.litellm.ai/docs/simple_proxy) gateway: set
+**API Endpoint** to the gateway URL, **API Key** to the gateway key (not an upstream vendor key),
+and **Model** to the gateway's model alias. Choose **Custom (OpenAI-compatible)** for any other
+server that speaks the OpenAI API, such as a self-hosted model or an internal gateway. Both need
+**API Endpoint**: without it, Sage refuses the chat before it sends a request, so a gateway key is
+never sent to OpenAI. Both use Chat Completions unless **OpenAI API** selects Responses, and not
+every gateway or server supports every Responses field (`store`, `include`, `access_programs`);
+Sage makes no claim that a gateway replays encrypted reasoning. Behind a gateway or server, that
+server decides which API route and reasoning efforts reach the model. Sage sends what you selected
+and does not infer a server's capabilities from a model name.
+
+A chat that uses **OpenAI** with **API Endpoint** pointed at a gateway or another server keeps
+sending what it sent before: Chat Completions, unless **OpenAI API** says otherwise. Switching it to
+**LiteLLM Gateway** changes **Provider**, which starts a new chat.
 
 **OpenAI API**, **OpenAI Daybreak**, **OpenAI Safety Identifier**, and **Reasoning Effort** apply
-to the `openai` provider only. A value for any of them on another provider fails before Sage sends
-a request, and that includes a value inherited from a user secret or the container environment. Set
-them in `.env` only when every chat in the container uses the `openai` provider.
+to OpenAI, LiteLLM Gateway, and Custom only. A value for any of them on another provider fails
+before Sage sends a request, and that includes a value inherited from a user secret or the container
+environment. Set them in `.env` only when every chat in the container uses one of those three
+providers.
 
 ## Change a chat's model
 
@@ -57,9 +72,10 @@ Change the model in any of three ways. Each one writes the same setting:
 
 `/model` on its own shows the chat's model and where the value comes from. The name is one value
 with no spaces; Bedrock ARNs and Ollama tags are accepted. `/model <name>` writes the chat's
-**Model** setting in Mythic through the channel's API token, so Mythic's own rules apply: Mythic
-accepts the change only from the channel's creator or an operation lead or admin. The new model
-applies to your next message.
+**Model** setting in Mythic as the operator who sent the command, so Mythic's settings rule applies
+to that person: only the channel's creator, an operation lead, or a global admin can change it,
+whoever owns the channel's API token. Only the model changes; every other setting is kept. The new
+model applies to your next message.
 
 <Frame caption="/model with a new name writes the chat's Model setting. The change applies to the next message, and the conversation continues.">
   ![The operator sends /model gpt-6-cyber, and Sage replies that the model is set to gpt-6-cyber in this chat's settings, that it applies to the next message, and that the conversation continues](/assets/screens/model-command.png)
@@ -88,7 +104,7 @@ the card names, then answer the card or choose Continue.
 | **Reasoning Effort** | The same chat continues |
 | Your OpenAI project (access, approvals, allowlists), with no Sage setting changed | Send again; Sage retries in the same chat |
 | **API Key**, **Provider**, or **API Endpoint** | A new chat session starts, and the earlier conversation does not carry over |
-| Any other chat setting, such as **Mode** or the BloodHound fields | A new chat session starts |
+| **Mode**, **Policy**, **Max Steps**, or the BloodHound fields | A new chat session starts |
 
 The changes that continue a chat do so on an idle chat, in the same Sage process or after a
 restart. Sage never changes the model, provider, endpoint, API, or reasoning effort on its own.
@@ -102,9 +118,23 @@ with **OpenAI API**:
 
 | Choice | Value | Effect |
 |---|---|---|
-| Use configured default | blank | Falls back to `SAGE_OPENAI_API`. With no value anywhere, the adapter keeps its usual route (Chat Completions for most models) and Sage adds no request fields |
+| Use configured default | blank | Falls back to `SAGE_OPENAI_API`. With no value anywhere, **OpenAI** on OpenAI's own API uses Responses, and everything else (LiteLLM Gateway, Custom, or OpenAI pointed at another endpoint) uses Chat Completions |
 | Chat Completions | `chat_completions` | Pins Chat Completions |
 | Responses | `responses` | Uses the Responses API |
+
+OpenAI's own API means that the endpoint the adapter calls is `https` on `api.openai.com` or one of
+its subdomains, such as a data-residency host. That endpoint is **API Endpoint**, else
+`OPENAI_API_BASE`, else an enabled `LANGSMITH_GATEWAY`, else `OPENAI_BASE_URL`, else
+`https://api.openai.com/v1`. An explicit **OpenAI API** always wins. Sage names the API on every
+request, so LangChain's OpenAI adapter never picks Responses on its own from a model name, which
+would send none of the Responses settings below.
+
+<Warning>
+  Sage 0.5.0 changed the default. A chat on **OpenAI** that reaches OpenAI's own API, with **OpenAI
+  API** blank in the chat, the user secret, and the environment, used to send Chat Completions and
+  now sends Responses. It keeps its conversation. To stay on Chat Completions, set **OpenAI API** to
+  **Chat Completions** in the chat, the `SAGE_OPENAI_API` user secret, or the environment.
+</Warning>
 
 Keep **API Endpoint** as the base URL, for example `https://api.openai.com/v1`. Sage adds
 `/responses` or `/chat/completions` itself.
@@ -129,11 +159,12 @@ access program a Responses request names:
 
 On Responses, Sage always names a program and sends Off unless you choose Blue or Red, so your
 OpenAI project's own default program is never used implicitly. Sage never sends a program on Chat
-Completions. Any Daybreak value, Off included, needs **OpenAI API** set to **Responses**, whether
-you chose it in the chat or it comes from the `SAGE_OPENAI_ACCESS_PROGRAM` user secret or the
-container environment. Sage refuses the combination before it sends a request and does not change
-the API for you. On a chat that does not use Responses, leave the field at **Use configured
-default** and set no `SAGE_OPENAI_ACCESS_PROGRAM` value that the chat would inherit.
+Completions. Any Daybreak value, Off included, needs the Responses API, either selected in
+**OpenAI API** or as the default on OpenAI's own API. That holds whether you chose the Daybreak
+value in the chat or it comes from the `SAGE_OPENAI_ACCESS_PROGRAM` user secret or the container
+environment. Sage refuses the combination before it sends a request and does not change the API for
+you. On a chat that uses Chat Completions, leave the field at **Use configured default** and set no
+`SAGE_OPENAI_ACCESS_PROGRAM` value that the chat would inherit.
 
 Blue and Red need an OpenAI project approved for that program. The Sage README lists what GPT-6
 Cyber needs: **Responses** with **Red**, Daybreak Red approval, separate approval for the model, a
@@ -161,13 +192,14 @@ OpenAI documents, for example, that GPT-6.1 Sol does not accept None.
 
 Sage always offers its tools to the model. Several OpenAI reasoning models accept function tools
 together with a reasoning effort only on the Responses API, and on Chat Completions the provider
-answers `Function tools with reasoning_effort are not supported …`. For a reasoning model, set
-**OpenAI API** to **Responses** and choose an effort the model supports. The Sage README gives this
-as the supported setup for GPT-5.6 Sol and GPT-6.1 Sol with tools:
+answers `Function tools with reasoning_effort are not supported …`. A reasoning model with tools
+needs the Responses API (the default on OpenAI's own API; elsewhere set **OpenAI API** to
+**Responses**) and an effort the model supports. The Sage README gives this as the supported setup
+for GPT-5.6 Sol and GPT-6.1 Sol with tools:
 
 | Setting | Value |
 |---|---|
-| **OpenAI API** | Responses |
+| **OpenAI API** | Responses (the default on OpenAI's own API) |
 | **Reasoning Effort** | Low |
 | **OpenAI Daybreak** | Off |
 
@@ -178,6 +210,11 @@ configuration error instead of a runtime failure. The notice gives the provider'
 error code, parameter, and message; the route Sage used, with the source of each setting; the change
 to make; and whether that change keeps the chat's conversation. It never includes the API key, and
 Sage does not change the model, provider, or endpoint itself.
+
+The route names the API the request used and where that came from, for example
+`Responses (default) for OpenAI's API` or `Chat Completions (default) for LiteLLM Gateway`; Sage's
+debug log names it the same way. A request that was already on Responses is never advised to set
+**OpenAI API** to **Responses**.
 
 <Frame caption="A reasoning effort set on a Chat Completions chat. Sage applies the new setting in the same conversation, the provider refuses function tools with a reasoning effort, and the notice names the route, where each value came from, and the fix.">
   ![Two Sage notices. The first says the chat's updated OpenAI settings were applied and the conversation continues. The second reports HTTP 400 on the reasoning_effort parameter for gpt-5.6-sol on Chat Completions, lists the route used with OpenAI API Chat Completions and Reasoning Effort Low from the chat configuration, and says to set OpenAI API to Responses, or Reasoning Effort to None on models that accept it](/assets/screens/provider-refusal.png)
@@ -201,3 +238,23 @@ configuration errors, because changing the chat's settings would not fix them. F
 and 503 responses, see **Provider Retry Policy** in
 [Chat channel configuration](/guides/chat-config). More symptoms are in
 [Troubleshooting](/guides/troubleshooting).
+
+For a provider error that Sage does not explain itself, the chat shows the error as the provider's
+SDK words it, which can leave out the error code and parameter. Those are in Sage's container log
+(`./mythic-cli logs sage`): each failed OpenAI or Anthropic request logs one line that starts with
+`Provider request failed:` and gives the SDK, status, error type, code, and parameter. The line
+never carries the API key, the request, or the provider's message.
+
+## When the provider cannot be reached or does not answer
+
+A provider that Sage cannot reach, or that accepts a request and never answers, is reported as
+that condition, not as a rejection, and Sage does not advise you to change the model. The notice
+starts "The model provider's endpoint could not be reached" or "The model provider gave no answer
+within N seconds", gives the provider, the model value and its source, and the endpoint, and says
+what to check: that the endpoint is reachable from Sage (network, VPN, or proxy), or that the
+provider is answering. A TLS or DNS failure reads as "could not be reached"; for a private
+certificate authority, see [Custom TLS certificates](/guides/custom-tls). When the failure came
+before the model answered or ran anything, the chat keeps its conversation and the notice says so.
+
+The OpenAI, LiteLLM Gateway, and Custom clients, for chats and for the Sage Watcher, stop trying to
+connect after 10 seconds. How long an answer may take is decided only by Sage's own timeout.

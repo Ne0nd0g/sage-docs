@@ -100,17 +100,28 @@ secret itself, and a working credential still needs its own verified proof.
 ## Identity reporting
 
 `/report` shows retained identity and membership observations shared across assisted chats in the
-same operation engagement, unknown access prerequisites, and authored next checks. It uses
-matched task observations Sage has collected; no model call for the report itself.
+same Mythic operation, unknown access prerequisites, and authored next checks. It first confirms
+the chat's operation by its Mythic operation UUID, a bounded read-only check, then uses matched
+task observations Sage has collected; no model call for the report itself.
 
 Two caveats apply: observations may be historical or incomplete, and a reported identity or host
 membership does not prove current authentication or access.
 
+`/report ghostwriter` drafts findings in a Ghostwriter report from weaknesses this ledger proves.
+It is optional and needs its own settings; see [Ghostwriter](/guides/ghostwriter).
+
 ## Persistence and restarts
 
 The Engagement State Ledger persists once written. It lives in Sage's `sage.db` SQLite database,
-keyed by the Mythic operation and the reset marker Sage stores in that operation, and it survives
-Sage restarts. Since `v0.4.0`, a chat's conversation also continues after a restart while `sage.db`
-is retained. See [Runtime state and resets](/configuration/runtime-state) for where state lives,
-what a restart does to your chats, how to archive it, and how to import a ledger that an earlier
+keyed by Mythic's operation UUID, and it survives Sage restarts. A Mythic database reset starts a
+fresh ledger even when the operation number repeats, because the new operation has a new UUID.
+When Sage cannot verify the operation UUID (a Mythic server older than v4.0.15, a token without
+read access to it, or a token whose current operation is a different one), the ledger reports
+unavailable and `/report` refuses, and Sage opens and changes no saved data. A chat's conversation
+also continues after a restart while `sage.db` is retained.
+
+Releases before 0.5 keyed the ledger to an engagement marker they wrote in the operation's event
+log. The first request after an upgrade moves that ledger to the operation UUID once. See
+[Runtime state and resets](/configuration/runtime-state) for that upgrade, where state lives, what a
+restart does to your chats, how to archive state, and how to import a ledger that an earlier
 release stored as JSON.

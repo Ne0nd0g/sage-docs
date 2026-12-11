@@ -1,22 +1,27 @@
 ---
 title: "Authority modes"
-description: "What conversation, supervised, and auto mean, and exactly where the approval wall sits."
+description: "What conversation, supervised, and auto mean, where the approval wall sits, and how a channel goal decides when a request stops."
 ---
 
-Every Sage chat channel runs in one of three authority modes. The mode determines what Sage is
-allowed to change, not just what it can see.
+Every Sage chat channel runs in one of three authority modes. The mode decides only whether Sage
+may act and whether each action needs your approval. A separate
+[channel goal](#channel-goals) decides when a request stops.
 
 ## The modes
 
 | Mode | What Sage can do | When to use |
 |---|---|---|
-| `conversation` (default) | Reads Mythic and BloodHound state, queries read-only tools, and answers. Cannot fire a guarded/offensive action, even with Autonomous Solve on; the model is not even offered the guarded tools. | Asking questions, reviewing the graph, getting tradecraft advice, planning. The safe default. |
+| `conversation` (default) | Reads Mythic and BloodHound state, queries read-only tools, and answers. Cannot fire a guarded/offensive action; the model is not offered the guarded tools. The Supervisor is offered only what its specialists can run in this mode, and a channel goal is ignored. | Asking questions, reviewing the graph, getting tradecraft advice, planning. The safe default. |
 | `supervised` | Proposes guarded actions; each one waits for your approval before it runs. | Interactive engagement work where you want Sage to act but keep a hand on every trigger. |
-| `auto` (experimental) | Runs the autonomous observe → select → execute → verify loop with no per-action approval. Exercised only against the GOAD lab. | Research and evaluation against a prepared lab objective with a live callback and an ingested graph. |
+| `auto` (experimental) | Runs the autonomous observe → select → execute → verify loop with no per-action approval. The prompt that starts the run is the channel's goal. Exercised only against the GOAD lab. | Research and evaluation against a prepared lab objective with a live callback and an ingested graph. |
 
 The New AI Chat dialog labels these Conversation, Supervised, and Autonomous; Autonomous is `auto`.
 Set the mode when you create the channel, or switch it live with `/mode` (no argument reports the
 current mode).
+
+In conversation mode, a hand-off that still names a guarded tool or catalog procedure is refused
+before any specialist runs, with one message that names it and tells you to switch with
+`/mode supervised`. The Supervisor does not offer the Sandbox specialist in conversation mode.
 
 ## Assisted mode is not a fourth mode
 
@@ -29,9 +34,20 @@ selectable runtime mode: `conversation` observes and answers without guarded act
 In supervised mode every **guarded** action (issuing a command, executing a capability, creating
 a payload, adding a credential) pauses as a native Mythic approval request before it runs. This
 is human-in-the-loop (HITL) execution: Sage proposes, and you decide. Approval is default-deny,
-and the card gives you three responses: **Accept** approves exactly the prepared action,
-**Reject** skips it, and **Respond** answers with your own instructions, which Sage incorporates
-before acting again. Read-only tools never prompt.
+and the card gives you three responses, which mean the same in every supervised request, with or
+without a goal:
+
+- **Accept** runs only the action shown, once.
+- **Reject** runs nothing and denies that action, and any equivalent one, for the rest of the
+  request: the same tool, command, and callback for a raw task; the same capability, target,
+  callback, and domain for a capability; the same callback and scope for a collection. A reworded
+  re-proposal of a rejected action is refused before any card.
+- **Respond** runs nothing, passes your text to Sage as guidance, and denies only the exact action
+  shown, so whatever Sage proposes next gets its own card. A Respond with no text counts as a
+  Reject.
+
+On a card that offers several actions to pick from, the actions you leave unselected are neither
+run nor denied. Read-only tools never prompt.
 
 <Frame caption="A guarded action waiting on your decision in a supervised channel (Sage beta, captured July 2026).">
   ![A Mythic chat approval card: Sage proposes issuing a task on callback 1, with Accept, Reject, and Respond controls](/assets/hitl-approval-card.png)
@@ -47,6 +63,15 @@ One tool sits between the classes. Staging a tool binary into Mythic's file stor
 (`ensure_tool_uploaded`) shows no approval card in supervised mode, because it writes only Mythic's
 operation file store and reaches no callback. The task that later runs that binary on a target
 still needs its own approval, and staging stays unavailable in conversation mode.
+
+Before it shows a card, Sage runs, read-only, the refusals that would otherwise stop the action
+after Accept: for example a ticket forge with no domain controller to prove against, a hand-built
+ticket forge, a DCSync the engagement gate blocks for missing replication rights, a SharpHound
+collection already running or already ingested, a registered file the command's schema does not
+offer, or a tool download with no pinned source. Sage removes such a proposal with the reason it
+would have met after Accept and returns it to the specialist, so you do not spend an approval on an
+action that cannot run. Every check runs again after you accept, and if the early check itself
+fails, the action goes to its card.
 
 ## Bounded supervised steps
 
@@ -71,9 +96,23 @@ step has left; the rest are removed before anything runs.
 Time spent waiting on your approval, and time inside the guarded action itself (including the
 Mythic task wait), never counts as active time. After its action the specialist may still read and
 summarize the result, but a second guarded proposal in the same step is removed before any approval
-card appears and needs a new step. A proposal that falls outside the step's scope is also removed
-before any card; the step outcome names it, and if the request ends there, the closing lists it as
-neither approved nor executed.
+card appears and needs a new step. A Respond is not the step's action: nothing ran, the specialist
+continues with your guidance, and its next proposal gets its own card. A proposal that falls outside
+the step's scope is also removed before any card; the step outcome names it, and if the request
+ends there, the closing lists it as neither approved nor executed.
+
+A step that may issue a raw payload task names the one command it runs. Sage refuses a step that
+names no command, names a tool or catalog procedure instead, or names a command the step's callback
+has not loaded, and the refusal lists the commands that callback has loaded. A proposal that would
+issue any other command is removed before its card as outside the step's scope, and the Supervisor
+may send the same step once more. After a Respond the step keeps its command; a different command
+needs a new step.
+
+When the Supervisor sends again a step whose bound action already completed in the same request
+(Sage's verdict is achieved, no effect is unconfirmed, and Mythic shows every task it issued
+completed successfully), Sage hands back its own record of that step instead of a second card.
+Sending it once more ends the request at a checkpoint. A reworded step for the same action counts
+as the same; a step that only shares a procedure, callback, or domain does not.
 
 When a step reaches a limit, the specialist gets one last model call with no tools offered, for at
 most 30 seconds, so it can report what it found, and Sage passes that answer to the Supervisor
@@ -89,8 +128,9 @@ it references must be a record Sage holds. A failed check goes back to the Super
 reasons, and a second consecutive failure ends the request and tells you why. When the step ends,
 Sage hands the Supervisor a typed outcome (the action ran, was rejected, fell outside the step's
 scope, reached a limit, left a task pending, or finished) with the tasks the step issued, read from
-Mythic rather than taken from the specialist's summary. These limits do not apply in auto mode or
-conversation mode.
+Mythic rather than taken from the specialist's summary. The outcome counts an action you answered
+with Respond as not run on your guidance, never as executed. These limits do not apply in auto mode
+or conversation mode.
 
 ### Catalog steps are bound to current evidence
 
@@ -108,30 +148,89 @@ other work remains possible.
   ![An Input requested card titled Approve: dcsync-krbtgt with Accept, Reject, Respond, and Details controls. Action 1, dcsync-krbtgt through execute_capability, lists an action with its effect, steps, preconditions, source facts, target domain and account, and verifier, then inputs naming account krbtgt and callback 2. Below them, one planned inner task, drsuapi-dcsync, and the intended effect, the domain's krbtgt hash](/assets/screens/bound-catalog-card.png)
 </Frame>
 
-Before the first task, the executor also builds the capability's whole command plan and refuses it
-if a command still needs an input nothing supplies, such as a Kerberos service-proof host when
-BloodHound knows no domain controller for the domain. The refusal names each missing input and what
-supplies it, and ends with `No task was issued.` To supply a proof host for a ticket forge or a
-Kerberos context step, name the host in your own message, by its full name, its first label, or a
-UNC path's host. Sage keeps it only when it lies in the domain that procedure must prove, and the
-approval card shows it.
+Sage also builds the capability's whole command plan, once before the card and again before the
+first task, and refuses it if a command still needs an input nothing supplies, such as a Kerberos
+service-proof host when BloodHound knows no domain controller for the domain. Before the card, the
+proposal goes back to the specialist with one observation that names each missing input and what
+would supply it (the proposal, an earlier proved step, or you). The specialist may then change its
+proposal, read toward the missing input, or hand back; Sage allows three such re-picks in a
+request, and proposing the same action again ends the step, with the observation in its outcome.
+After Accept, the executor's refusal names each missing input and what supplies it, and ends with
+`No task was issued.` To supply a proof host for a ticket forge or a Kerberos context step, name the
+host in your own message, by its full name, its first label, or a UNC path's host. Sage keeps it
+only when it lies in the domain that procedure must prove, and the approval card shows it.
 
-With Autonomous Solve off, you can also name the accounts a DCSync step targets. Put them after
-`dcsync` in your message, as `account@domain`, `DOMAIN\account`, or a bare name when only one domain
-in scope fits, for example `DCSync alice and bob`. Sage offers each named account as a candidate
-when the ledger, replication or admin rights, and a live callback support it. It leaves out krbtgt,
-which `dcsync-krbtgt` covers, machine accounts, and groups, and asks you to qualify a bare name that
-more than one domain could hold. A request for an account whose credential is already recorded ends
+In a supervised channel without a goal, you can also name the accounts a DCSync step targets. Put
+them after `dcsync` in your message, as `account@domain`, `DOMAIN\account`, a bare name followed by
+`for <domain>` or `in <domain>`, or a bare name when only one domain in scope fits, for example
+`DCSync alice and bob`. Sage offers each named account as a candidate when the ledger, replication
+or admin rights, and a live callback support it. It leaves out krbtgt, which `dcsync-krbtgt` covers,
+machine accounts, and groups, and asks you to qualify a bare name that more than one domain could
+hold. Sage never moves a named account to another domain: when the domain you name has neither
+proven replication rights nor Domain Admin, the request ends before any model call with one Blocked
+answer that names the account and domain and lists the eligible domains, and no card or task is
+created. A request for an account whose credential is already recorded ends
 with the ledger row and task that prove it. To prove that account again, for example after a
 password change, ask for it explicitly: `DCSync administrator again` or
 `Re-verify administrator with DCSync`. The message must contain `dcsync`, and the account counts as
 proven only when a task from that request proves it anew.
 
+## Channel goals
+
+A channel goal decides when a request stops. Set one with `/goal <text>`, show it with `/goal`, and
+remove it with `/goal clear`. Sage keeps goals per channel, with their history, in its runtime
+database, and never adopts one silently. A request already running keeps the goal it started with.
+
+| Mode | What a goal does |
+|---|---|
+| `conversation` | Nothing. Sage says once in the chat that the channel has a goal it does not pursue, and stays read-only. |
+| `supervised` | With a goal, each request pursues it through Sage's controller until objective evidence proves it, and every move still waits for its approval card. Without one, a request stops when its requested actions finish. |
+| `auto` | The prompt that starts the run is recorded as the channel's goal. |
+
+The `/goal` reply says whether Sage can recognize the goal's completion from its text: administrative
+control of a named domain, credential material for a named account, or remote execution on a named
+host. When the text names no domain, account, or host, Sage cannot check the goal itself: it treats
+the goal as met when no further step advances it, or stops at a budget.
+
+In a supervised channel with a goal, `Collect BloodHound data for <domain>.` (optionally naming the
+callback) gets one collection approval card for that domain even when a verified collection already
+covers it; the card says you asked for it and names the existing collection. Accept runs one fresh
+collection. Reject runs nothing, and the card is not offered again in that request. When a goal
+request ends without proposing anything because verified collections already cover the data, its
+closing names each collection and the wording that gets a fresh card.
+
+**Autonomous Solve** is retired. A channel that had it on in Supervised or Autonomous mode,
+including an Autonomous channel later switched with `/mode supervised`, is migrated on its first
+request to an "each prompt is the goal" entry and keeps its behavior; Sage says so once in the chat.
+An approval card still waiting in such a channel when you upgrade is closed when Sage first starts
+and is not resent.
+
 ## Objective-led supervised runs
 
-A supervised channel can also pursue a stated objective across turns. Sage still proposes one
-guarded action at a time, and each runs only after you approve its card; objectives and evidence
-survive approvals, rejections, and specialist handbacks.
+Without a channel goal, a supervised message that states one objective in one domain (control of a
+domain, an account's credentials, or remote execution on a host) has Sage choose each guarded
+catalog step toward it from current evidence: BloodHound collection for the objective's domain while
+it has no collected graph, then the first current candidate that meets the objective or leads into
+its domain, including a step another one needs first. Each step still waits for its own approval
+card. When the Supervisor would end the turn to ask before any step ran, Sage shows its answer and
+then the next step's card. When your message orders a step and also states an objective, Sage
+collects the objective domain's graph first if that step acts in that domain; any other ordered
+step runs as written.
+
+A question, a message that says not to act (`Don't run anything`, `Do nothing; describe how ...`),
+or a message that names several domains arms nothing, and a bare continuation keeps the previous
+request's objective. Answering a card with Respond re-reads your words: a new objective re-arms, a
+bare continuation keeps it, and any other guidance stops Sage choosing steps for the rest of the
+request. When you reject Sage's step or no route exists, the request comes back to you saying what
+evidence would open one, and, for a domain in another forest, that the forest trust stands in the
+way.
+
+An objective to take control of the domain a live Sage foothold sits in needs more than a Domain
+Admins listing. From tasks the request issues, Sage also needs exercised administrative access on a
+live callback and, when BloodHound shows a trust within the forest from that domain, the domain's
+krbtgt. Until both are proved, Sage proposes the next step (a Kerberos context refresh, then the
+krbtgt DCSync) instead of closing as completed. Proof from an earlier, unrelated request is named
+but not counted.
 
 In supervised and conversation mode, before Sage chooses a specialist for a request to reach
 privilege on or take control of a target, it reads the BloodHound graph: which domains have been collected and, for each target domain the
@@ -140,15 +239,10 @@ result as context. If BloodHound is down or slow, Sage proceeds and says no grap
 available. When the graph is empty or lacks a domain the objective names, Sage's first proposal is
 a `collect-graph` step on the observed callback, once per request, for you to approve or reject.
 
-Turning on **Autonomous Solve** in the channel configuration forces deterministic multi-hop solving
-for a supervised session; completion still requires objective evidence. In conversation mode Sage
-ignores the toggle, says so once in the chat, and stays read-only. See
-[Chat channel configuration](/guides/chat-config).
-
 ## Auto is experimental and GOAD-only
 
-Auto pursues an explicitly bound objective without approval of each action. It is a research and
-evaluation capability: it has been exercised only against the
+Auto pursues an explicitly bound objective, the prompt that starts the run, without approval of
+each action. It is a research and evaluation capability: it has been exercised only against the
 [GOAD](https://github.com/Orange-Cyberdefense/GOAD) lab, and each release's GitHub release notes say
 whether that release ran it live. That does not establish reliability or generality for other environments, and it is
 not a production endorsement. Sage plans from the graph and callbacks in front of it, not from

@@ -1,6 +1,6 @@
 ---
 title: "Environment and configuration"
-description: "How Sage resolves settings: the first-non-empty chain, the deliberately tracked .env file, and model configuration."
+description: "How Sage resolves settings: the first-non-empty chain, the deliberately tracked .env file, model configuration, and Ghostwriter settings."
 ---
 
 Every native-chat setting (model settings and BloodHound credentials alike) resolves through one
@@ -21,8 +21,14 @@ in the top folder, edit it, and save it, with no shell, `docker cp`, or `sudo`. 
 Mythic host, because Mythic 4.0.8's web UI has no restart control. See
 [Edit Sage's files from Mythic](/configuration/edit-files-from-mythic#edit-env).
 
-It ships with every line commented out, so cloning Sage sets nothing. Two rules govern how it
-loads:
+It ships with every line commented out except three deliberate defaults, so cloning Sage sets no
+provider, model, endpoint, or key. `LANGGRAPH_STRICT_MSGPACK=true` restricts LangGraph checkpoint
+loading to a known-safe type allowlist, because LangGraph's own default is unsafe.
+`PHOENIX_HOST=0.0.0.0` keeps the trace viewer reachable from your browser behind Phoenix's sign-in,
+and `PHOENIX_DEFAULT_ADMIN_INITIAL_PASSWORD` sets the first admin password. Sage applies both
+Phoenix values as defaults even when the lines are absent, so an older `.env` kept across an
+upgrade behaves the same (see [Observability](/configuration/observability#sign-in)). Two rules
+govern how the file loads:
 
 - **A variable already in the environment wins.** Mythic injects variables into the container;
   nothing in this file can override them, so a stale entry cannot break your broker connection.
@@ -43,29 +49,33 @@ If you contribute to Sage from a source checkout, your local edits to this track
 
 | Setting | Purpose |
 |---|---|
-| `provider` | `openai` (default), `bedrock`, `anthropic`, or `ollama` |
-| `model` | Provider model identifier |
-| `API_ENDPOINT` | Optional endpoint override: point `openai` at any OpenAI-compatible server |
-| `API_KEY` | Provider API key when required |
+| `provider` | `openai` (OpenAI, the default), `litellm` (LiteLLM Gateway), `openai_compatible` (Custom (OpenAI-compatible)), `bedrock`, `anthropic`, or `ollama` |
+| `model` | Provider model identifier; for `litellm`, the gateway's model alias |
+| `API_ENDPOINT` | Base URL. Required for `litellm` (the gateway URL) and `openai_compatible`; optional for `openai`, where unset means `https://api.openai.com/v1` |
+| `API_KEY` | Provider API key when required; for `litellm`, the gateway key |
 | `mode` | `conversation` (default), `supervised`, or `auto` |
-| `autonomous_solve` | Enable objective-led controller execution; supervised still approves each guarded action. Ignored in `conversation`, which stays read-only |
 | `policy_mode` | `hybrid` (default), `symbolic`, or `llm` capability selection |
 | `max_steps` | Model-step ceiling per chat request; unset defaults to `200`, `0` means unlimited |
-| `SAGE_OPENAI_API` | **OpenAI API**: unset keeps the adapter's usual route; `chat_completions` or `responses` selects one (OpenAI provider only) |
-| `SAGE_OPENAI_ACCESS_PROGRAM` | **OpenAI Daybreak**: `standard` (Off), `daybreak_blue`, or `daybreak_red`. Any value, `standard` included, requires `SAGE_OPENAI_API=responses`; unset sends Off on Responses |
-| `SAGE_OPENAI_SAFETY_IDENTIFIER` | **OpenAI Safety Identifier**: an optional stable pseudonym for the person using the chat, sent as `safety_identifier` |
-| `SAGE_REASONING_EFFORT` | **Reasoning Effort**: unset sends no effort (the provider's default for the model); `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, or `max` is sent as chosen (OpenAI provider only) |
+| `SAGE_OPENAI_API` | **OpenAI API**: `chat_completions` or `responses` selects one; unset means Responses for `openai` on OpenAI's own API and Chat Completions everywhere else (`openai`, `litellm`, and `openai_compatible`) |
+| `SAGE_OPENAI_ACCESS_PROGRAM` | **OpenAI Daybreak**: `standard` (Off), `daybreak_blue`, or `daybreak_red`. Any value, `standard` included, requires the Responses API; unset sends Off on Responses |
+| `SAGE_OPENAI_SAFETY_IDENTIFIER` | **OpenAI Safety Identifier**: an optional stable pseudonym for the person using the chat, sent as `safety_identifier` (`openai`, `litellm`, and `openai_compatible`) |
+| `SAGE_REASONING_EFFORT` | **Reasoning Effort**: unset sends no effort (the provider's default for the model); `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, or `max` is sent as chosen (`openai`, `litellm`, and `openai_compatible`) |
 
 The OpenAI settings and how a chat changes models are covered in
 [Choose and change a model](/guides/models).
 
-**Providers.** The four above are the tested set. Sage builds the model through LangChain's
+**Providers.** OpenAI, LiteLLM Gateway, AWS Bedrock, Anthropic, and Ollama are the tested set.
+Custom (OpenAI-compatible) uses the same LangChain OpenAI adapter as OpenAI and LiteLLM Gateway,
+and individual servers behind it are unverified. Sage builds the model through LangChain's
 `init_chat_model`, so other providers may work but are unverified. Never infer the effective
 backend from the model name alone; record the provider and route.
 
-**OpenAI-compatible endpoints.** Selecting `provider: openai` does not tie you to OpenAI. It
-speaks the OpenAI API standard, so `API_ENDPOINT` can point at any compatible server: a
-self-hosted model, an internal gateway, or a proxy such as LiteLLM.
+**Gateways and OpenAI-compatible servers.** Set `provider` to `litellm` for a LiteLLM gateway, or
+to `openai_compatible` for any other server that speaks the OpenAI API, such as a self-hosted model
+or an internal gateway. Both need `API_ENDPOINT`: without it, Sage refuses the chat before it sends
+a request, so a gateway key never reaches OpenAI. An existing `openai` chat whose `API_ENDPOINT`
+points at a gateway keeps sending what it sent before: Chat Completions, unless `SAGE_OPENAI_API`
+says otherwise.
 
 **Policy.** `policy_mode` controls how the next capability is chosen in objective-led runs.
 `hybrid` (default) has deterministic code constrain admissible actions and lets the model pick
@@ -73,10 +83,29 @@ among them. `symbolic` is a deterministic, model-free baseline for reproducible 
 gives the model the full catalog: most latitude, weakest guardrails.
 
 **Step budget.** `max_steps` bounds model steps in each chat request. The count starts again with
-every new request, and approving a card continues the budget of the request it belongs to. The
-autonomous controller independently enforces hard stop-losses (a cycle cap, a wall clock, a token
-budget, and a no-progress loop-breaker), each tunable through its `SAGE_CONTROLLER_MAX_CYCLES`,
-`SAGE_CONTROLLER_WALL_S`, and `SAGE_CONTROLLER_TOKEN_BUDGET` variables.
+every new request, and approving a card continues the budget of the request it belongs to. Sage's
+controller, which runs `auto` and supervised requests with a channel goal, independently enforces
+hard stop-losses (a cycle cap, a wall clock, a token budget, and a no-progress loop-breaker); the
+first three are tunable through `SAGE_CONTROLLER_MAX_CYCLES`, `SAGE_CONTROLLER_WALL_S`, and
+`SAGE_CONTROLLER_TOKEN_BUDGET`.
+
+**Retired settings.** The `autonomous_solve` channel setting (**Autonomous Solve**) is retired; a
+channel goal set with `/goal` now decides when a request stops, and Sage reads the old setting only
+once, to migrate a channel that had it on (see [Authority modes](/understand/authority-modes)). `SAGE_AUTONOMOUS_CONTROLLER` and
+`SAGE_CONTROLLER_HITL` are no longer read: `auto` and supervised goal pursuit always run the
+controller. Setting either variable to an off value logs one warning in the container log and
+changes nothing.
+
+## Ghostwriter settings
+
+| Setting | Purpose |
+|---|---|
+| `GHOSTWRITER_URL` | **Ghostwriter URL**: Ghostwriter's `https` address with no path, for `/report ghostwriter` and Ghostwriter questions in chat |
+| `GHOSTWRITER_REPORT_ID` | **Ghostwriter Report ID**: the number of the report that `/report ghostwriter` drafts findings into |
+
+Both are optional and resolve through the same chain as every other chat setting. Each operator's
+Ghostwriter API token is read only from that operator's own `GHOSTWRITER_API_KEY` user secret in
+Mythic, never from chat configuration or the environment. See [Ghostwriter](/guides/ghostwriter).
 
 ## Container-wide settings
 

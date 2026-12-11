@@ -11,8 +11,15 @@ BloodHound. Connect one from chat:
 ```
 
 Transports: `stdio` (default), `sse`, and `http` / `streamable_http`. Remote servers take a
-`url` and optional `headers`. Set `"ssl_verify":false` only when you accept an unverified
-connection; to trust a private CA instead, see [Custom TLS certificates](/guides/custom-tls).
+`url` and optional `headers`, and connect through httpx2 with Sage's TLS trust. Set
+`"ssl_verify":false` only when you accept an unverified connection; Sage then follows no
+redirects, so your headers never reach a host whose certificate was not checked. To trust a private
+CA instead, see [Custom TLS certificates](/guides/custom-tls).
+
+Sage's MCP client is `langchain.mcp` on MCP 2 and FastMCP, for BloodHound and for servers you
+connect. `/mcp connect` refuses two remote-server options that client cannot honor: `session_kwargs`
+keys other than `read_timeout_seconds` (a positive number of seconds per request), and
+`"terminate_on_close":false` on an `http` server.
 
 <Frame caption="Connecting a Nemesis MCP server over HTTP, then calling one of its read-only tools with /mcp call. The authorization header value is redacted.">
   <img src="/assets/screens/nemesis-mcp.png" alt="Sage chat showing an /mcp connect command for an HTTP server named Nemesis with an execution class and a read-only tool list, the Connected MCP server confirmation, and an /mcp call to the search-files tool returning a JSON result" />

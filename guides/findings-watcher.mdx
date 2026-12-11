@@ -10,13 +10,40 @@ streams; it never issues a payload task or contacts a target.
 
 ## Start the watcher
 
-1. Create a chat channel using the `Sage Watcher` model, and lock it.
-2. Run `/watcher apply` in that channel to claim the operation's Watcher.
-3. Run `/watcher status` to confirm the owner, cadence, and health.
+1. Set up the Watcher's [bot token](#the-watchers-bot-token).
+2. Create a chat channel using the `Sage Watcher` model, and lock it.
+3. Run `/watcher apply` in that channel to claim the operation's Watcher.
+4. Run `/watcher status` to confirm the owner, cadence, and health.
+
+The owner channel shows the applied profile as a **Watcher** chip with its generation and state.
+A Watcher applied before Sage 0.5 keeps running after a restart, and the next `/watcher apply`
+moves it to the chip.
 
 The owner channel also holds the scheduler controls (scan, pause, resume, interval). `/findings`
 shows the findings view and watcher health from either model. Every watcher command is listed in
 the [Slash commands reference](/reference/slash-commands#watcher-commands).
+
+## The Watcher's bot token
+
+Background polling authenticates with its own persistent API token, `SAGE_WATCHER_APITOKEN`, for
+an active Mythic bot whose current operation is the watched operation. Keep it in Sage's runtime
+environment or `.env.local`, never in a tracked file. Create the token with exactly these ten
+scopes:
+
+`callback.read`, `chat-ai.read`, `chat.write`, `credential.read`, `eventlog.write`, `file.read`,
+`operation.read`, `payload.read`, `response.read`, `task.read`
+
+Mythic stores the implied `chat.read` and `eventlog.read` with them. The stored grants must hold
+the ten and nothing beyond those two reads, and the token's effective scopes must equal those twelve
+exactly. Wildcard and other excess scopes fail closed, so the background watcher cannot gain action
+authority. A token whose scopes do not match stops each scan as `unconfigured`; run
+`/watcher status` to see the Watcher's health.
+
+<Note>
+  If you set up the Watcher before Sage 0.5, reissue its token with `payload.read` added. The scan
+  reads each callback's payload type, and Mythic now checks every table a request reads, so a token
+  without that scope stops every scan.
+</Note>
 
 ## Where findings land
 

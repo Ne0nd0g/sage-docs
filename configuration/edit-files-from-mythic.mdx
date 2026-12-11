@@ -8,7 +8,7 @@ system prompt for each agent, a Markdown TTP library, a drop zone for tool binar
 container-wide `.env`. Mythic v4's web UI has a file browser for each installed service's
 container, so you can open, edit, upload, and download these files without SSH access to the Mythic
 host. A `.env` change still needs the host once: it takes effect only after a container restart,
-and Mythic 4.0.8's web UI has no restart control.
+and Mythic 4.0.15's web UI has no restart control.
 
 ## Where the files live
 
@@ -67,14 +67,14 @@ what the container reads, and the file browser is how you reach the files.
     Select **Edit file** on the file you want to change. The editor opens with the file's path in
     its title. Make your change and select **Submit**; Mythic confirms with **Updated file**.
 
-    <Frame caption="Editing prompts/supervisor.md. The YAML header runs from line 1 to the second --- on line 17, and Submit saves the file.">
+    <Frame caption="Editing prompts/supervisor.md (captured November 2026, before Sage 0.5.0). The YAML header runs from line 1 to the second ---; in Sage 0.5.0 it is longer, because it lists the Supervisor's five variables. Submit saves the file.">
       ![The Mythic editor titled sage's prompts/supervisor.md, showing the YAML header with name, description, variables, and the tools list, the start of the Supervisor prompt body, and the Close and Submit buttons](/assets/screens/container-files-edit-prompt.png)
     </Frame>
   </Step>
 </Steps>
 
 Each file also has **Download file** and **Remove file** buttons, and **Upload File** copies a file
-from your machine into the folder you have open. The browser cannot go above **root**. These labels come from Mythic 4.0.8; other Mythic v4 builds may name them differently.
+from your machine into the folder you have open. The browser cannot go above **root**. These labels come from Mythic 4.0.15, the oldest Mythic that Sage supports; later builds may name them differently.
 
 ## Edit an agent prompt
 
@@ -89,10 +89,11 @@ Each agent's system prompt is one Markdown file in `prompts/`:
 | `mcp_manager.md` | MCP_Manager |
 | `generalist.md` | Generalist |
 | `sandbox.md` | Sandbox |
+| `ghostwriter.md` | Ghostwriter, the read-only [Ghostwriter](/guides/ghostwriter) specialist |
 
 Edit a file, then start a new chat. Each new chat builds its agents fresh and reads every prompt
 file again, so the change needs no restart. A chat already in progress keeps the prompts it started
-with until its mode or tool access changes, which rebuilds its agents. Editing these files is how you ship your own playbook with an engagement.
+with until its mode, whether it has a goal, or its tool access changes, which rebuilds its agents. Editing these files is how you ship your own playbook with an engagement.
 
 Each file starts with a YAML header between two `---` lines, followed by the prompt body. This is
 the top of `mythic_operator.md`, with its comments removed and the tool list cut short:
@@ -142,7 +143,15 @@ Sage renders the body with Python's `str.format()`, which sets two rules for wha
   and JSON examples need this.
 
 Breaking either rule does not crash Sage. It logs `prompt_loader: template render FAILED` and uses
-the body unrendered, so the agent sees literal `{name}` text until you fix the file.
+the body unrendered, so the agent sees literal `{name}` text until you fix the file. A variable
+whose header entry gives a `default:` renders that default when Sage passes no value.
+
+Sage fills five variables in `supervisor.md` for each request. `{ghostwriter_agent}` and
+`{ghostwriter_route}` are empty unless the request offers Ghostwriter reads. `{sandbox_agent}` and
+`{sandbox_route}` are empty where the Sandbox cannot run in the request's mode. `{mode_limits}`
+lists what each specialist cannot run in the request's mode, and is empty when the mode removes
+nothing (supervised and `auto`). If you keep an edited `supervisor.md` from an earlier release,
+merge these variables, and the new `transfer_to_Ghostwriter` tool, into it.
 
 The `tools` list can only narrow an agent's tool set. Sage keeps only the tools its code gives the
 agent that this list also names, so removing a name takes that tool away from the next new chat.

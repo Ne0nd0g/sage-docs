@@ -10,13 +10,36 @@ Under a Mythic install, all of these sit in the Sage service directory,
 
 | Path | Contents | Override |
 |---|---|---|
-| `sage.db` | LangGraph checkpoints, tool cache, channel markers and the per-channel session records that let a chat [continue after a restart](#what-a-restart-does-to-your-chats), each chat's [coding-agent](/guides/coding-agent) profile and model selection, controller recovery, operation memory (including retained report observations), and the [Engagement State Ledger](/guides/engagement-ledger). Separate APIs on one physical SQLite file, with separate erasure lifecycles. | `SAGE_DATABASE_PATH` |
-| `.phoenix/phoenix.db` | Observability (trace) history. See [Observability](/configuration/observability). | `PHOENIX_WORKING_DIR` |
+| `sage.db` | LangGraph checkpoints, tool cache, channel markers and the per-channel session records that let a chat [continue after a restart](#what-a-restart-does-to-your-chats), each channel's goal with its history, a receipt naming the Sage process that received each chat request, which Mythic operation owns each channel and the state set aside from channels an earlier operation used, each chat's [coding-agent](/guides/coding-agent) profile and model selection, controller recovery, the Mythic operation UUIDs Sage has verified, operation memory (including retained report observations), the [Engagement State Ledger](/guides/engagement-ledger), and a record of each [Ghostwriter](/guides/ghostwriter) finding Sage drafted. Separate APIs on one physical SQLite file, with separate erasure lifecycles. | `SAGE_DATABASE_PATH` |
+| `.phoenix/` | `phoenix.db`, the observability (trace) history, and `sage-phoenix-secrets.json`, the Phoenix secrets Sage generates once and keeps readable only by its owner. Treat the secrets file as a credential. See [Observability](/configuration/observability). | `PHOENIX_WORKING_DIR` |
 | `.sage_engagement/` | Artifacts and decision records. Ledger JSON files from releases before the Engagement State Ledger moved into `sage.db` also sit here until you import them. | `SAGE_ENGAGEMENT_STATE_DIR` |
 
 All three are retained trajectory data. The `sage.db` and Phoenix default paths are independent of
 the process working directory; the `.sage_engagement/` directory is created in the working
 directory of the Sage process, which under Mythic is the service directory.
+
+## Upgrading to 0.5
+
+Sage 0.5 creates its new `sage.db` tables when it first uses them, with no migration step to run.
+The Engagement State Ledger table gains an operation UUID column, which Sage adds by rebuilding
+that table the first time it is used.
+
+From 0.5, Mythic's operation UUID is the one identity of an operation: it selects the ledger, the
+observations `/report` shows, and the saved chats. Earlier releases keyed that state to an
+engagement marker entry they wrote in the operation's event log. On the first request after the
+upgrade, Sage moves the current operation's ledger, retained report observations, and saved chats
+to its operation UUID in one database transaction, using the operation's earliest marker entry as
+evidence. That happens once; after it, deleting the entry changes nothing, and Sage no longer
+writes one. If the entry was deleted before the upgrade, `/state` and `/report` start fresh and say
+that earlier saved data could not be matched to this operation. That data stays in `sage.db`,
+unchanged.
+
+An approval card that is waiting when you upgrade, in a channel that had the retired Autonomous
+Solve setting on, is closed on the first start and is not resent.
+
+Phoenix upgrades its database on first start, and that upgrade cannot be undone. If you may need to
+roll back, back up `.phoenix/phoenix.db` before upgrading, and restore it together with the
+matching Sage image.
 
 ## Importing a ledger from an earlier release
 
@@ -36,6 +59,10 @@ sudo ./mythic-cli start sage
 The import never modifies the source files, and a repeated import of the same file changes
 nothing. A file whose name does not identify its operation needs `--map FILE=KEY`, or
 `--exclude FILE` to record it as deliberately not imported.
+
+On Sage 0.5 or later, run the import before Sage handles its first request in that operation, so
+that the first request moves the imported ledger to the operation UUID together with the rest of
+the operation's saved state (see "Upgrading to 0.5" above).
 
 ## SQLite on macOS
 
@@ -75,7 +102,15 @@ Sage restarted; this channel's conversation was restored from its saved session.
 
 Nothing that grants authority carries over. The request's current Mythic identity and chat
 configuration must match what the session was saved under, and secrets are resolved again. A
-pending approval card still resolves only by an exact decision on that card.
+pending approval card still resolves only by an exact decision on that card. The channel's goal is
+kept with its history in `sage.db`, so it also survives the restart.
+
+Sage keeps each channel's saved state under the Mythic operation it belongs to, identified by the
+operation UUID. After a Mythic database reset or reinstall, Mythic can reuse operation and channel
+numbers. A new chat that receives an earlier chat's numbers never resumes that chat's conversation,
+mode, scope, goal, or waiting approval: Sage sets the earlier state aside in `sage.db` and treats
+the channel as new. When Mythic cannot confirm which operation a channel belongs to, Sage opens and
+changes nothing saved, and asks you to send your message again.
 
 ### Requests a restart left open
 
@@ -85,10 +120,14 @@ Sage settles each open request without a model call or a Mythic task:
 
 | The open request had | What Sage does |
 |---|---|
-| An approval card still waiting | Leaves it open for your decision. |
+| An approval card still waiting | Leaves it open for your decision, including the card for a goal step in a supervised channel with a goal. |
 | An approval card you already decided, while Sage was down or starting | Adds one **Continue saved decision / Stop** card to the same request and applies nothing yet. |
-| A card saved by a Sage version from before request state was kept | Closes it with a notice. The action is not run. |
+| A card saved by a Sage version from before request state was kept, or a card waiting in a channel that had Autonomous Solve on when you upgraded to 0.5 | Closes it with a notice. The action is not run. |
+| A message you sent that no Sage process had received | Leaves it open for Mythic's delivery window (75 seconds), so the restarted Sage can answer it once. Closes it with a notice only if it is still unanswered then. |
 | Anything else | Closes the request with a notice. Nothing from it is resent. |
+
+When Sage cannot confirm which Mythic operation a channel belongs to, it leaves that channel's open
+request as it is.
 
 Sage cannot tell whether Mythic will still deliver a decision you made while it was down, so the
 Continue/Stop card waits for one of these to happen:
@@ -112,9 +151,9 @@ Mythic before you ask for the same action again.
 Mythic sends the startup message only to an operation that has an active bot account assigned to
 it. Without one, the open request stays open: use Cancel on it in Mythic to free the channel.
 
-A restart never restarts autonomous work, and an approval owned by the autonomous controller is not
-resumed. Coding-agent connections do not reconnect on their own either: a chat shows `disconnected`
-until you run `/acp connect codex` again (see [Connect a coding agent](/guides/coding-agent)).
+A restart never restarts autonomous work. Coding-agent connections do not reconnect on their own
+either: a chat shows `disconnected` until you run `/acp connect codex` again (see
+[Connect a coding agent](/guides/coding-agent)).
 
 ### When a chat still needs a fresh channel
 
@@ -122,7 +161,9 @@ Start a new chat when Sage says so. It names the reason, which is one of these:
 
 - the session ended on purpose: stop, cancel, an error, or a changed configuration or API token;
 - the chat's saved state cannot be read;
-- a chat from before restorable sessions cannot be matched to exactly one saved conversation.
+- a chat from before restorable sessions cannot be matched to exactly one saved conversation;
+- a chat an earlier release saved, before Sage recorded which Mythic operation each chat belongs
+  to, cannot be linked to the current operation. Its saved history is kept.
 
 Archiving or deleting `sage.db` (see [Clean resets](#clean-resets)) removes every saved session, so
 each existing chat needs a fresh channel afterward. The Engagement State Ledger is unaffected by a

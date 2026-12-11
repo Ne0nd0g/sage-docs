@@ -1,11 +1,12 @@
 ---
 title: "Observability"
-description: "Traces, token accounting, and telling the two execution paths apart, with the embedded Phoenix UI."
+description: "Traces, token accounting, Phoenix sign-in, and telling the two execution paths apart, with the embedded Phoenix UI."
 ---
 
 Sage embeds [Arize Phoenix](https://github.com/Arize-ai/phoenix). On startup it launches a local
 Phoenix instance, instruments the LangChain stack through OpenInference, and emits spans from the
-deterministic execution kernel, with no configuration and nothing leaving the host.
+deterministic execution kernel. Traces go to that local instance and are stored on the Sage host,
+not sent to an outside service.
 
 Open the Phoenix UI and walk a run span by span: which step ran, what it sent the model, what came
 back, which tools fired, and where a step failed. Token accounting per run and per step catches a
@@ -15,11 +16,36 @@ context blow-up or a runaway loop before it burns your budget.
   <img src="/assets/screens/phoenix-trace.png" alt="Arize Phoenix trace view showing an MCP_Manager chain span with middleware, model, and tools child spans, trace status OK, cost, latency, and the span's input messages" />
 </Frame>
 
+## Sign in
+
 Phoenix listens on port 6006, and Mythic runs installed agent containers with host networking, so
-on the Mythic server the UI is at `http://localhost:6006` by default. Sage does not configure
-Phoenix authentication or its bind address, so Phoenix's own defaults apply. Traces contain prompts
-and tool output; from another machine, reach the UI through an SSH tunnel rather than by exposing
-the port.
+on the Mythic server the UI is at `http://localhost:6006` by default. Sage sets
+`PHOENIX_HOST=0.0.0.0`, so Phoenix listens on every address, and the Phoenix release Sage ships
+(22.1.0) turns its sign-in on whenever it listens beyond the local host.
+
+Sign in the first time as `admin@localhost` with the password `sage-phoenix-change-me`, the shipped
+`PHOENIX_DEFAULT_ADMIN_INITIAL_PASSWORD` value, then change the password in Phoenix from the profile
+menu. Phoenix applies `PHOENIX_DEFAULT_ADMIN_INITIAL_PASSWORD` only to an admin account that still
+has Phoenix's built-in default password, so changing the setting after that has no effect. While
+the shipped password still works, Sage posts a warning in Mythic's event log each time it starts;
+the warning never contains the password.
+
+Traces contain prompts and tool output, and Sage does not turn on TLS for Phoenix, so from another
+machine the sign-in and the traces cross the network unencrypted. To keep Phoenix on the Mythic
+host, set `PHOENIX_HOST=127.0.0.1` in Sage's `.env` and restart the container; that also turns the
+sign-in off. From another machine, reach the UI through an SSH tunnel.
+
+Sage's own trace exporters sign in with Phoenix's admin secret. Sage generates `PHOENIX_SECRET` and
+`PHOENIX_ADMIN_SECRET` once and keeps them owner-only in `sage-phoenix-secrets.json` beside the
+trace database (in `.phoenix/` by default). Treat that file as a credential. To use your own values,
+set either variable in the container environment: each needs at least 32 characters, with a digit
+and a lowercase letter, and the two must differ. Neither value is passed to MCP servers.
+
+<Warning>
+  Phoenix upgrades `.phoenix/phoenix.db` the first time a newer Phoenix starts on it, and Sage has
+  no way to reverse that. Before you upgrade Sage, back up the database if you may need to roll
+  back, and restore it only together with the matching Sage image.
+</Warning>
 
 ## Two execution paths, two span trees
 

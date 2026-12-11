@@ -16,17 +16,22 @@ noted).
 | `/state remove <#>` · `/state restore <#>` · `/state invalidate <#>` | Retract a row, undo a retraction, or mark a row as no longer holding; add `--reason <text>` to record why. Rows are kept and numbered, and no command marks a row `achieved` without verified evidence |
 | `/state wipe` | Retract every row and every current graph fact; nothing is deleted or renumbered |
 | `/mode` | Show the channel's current mode |
-| `/mode conversation\|supervised\|auto` | Switch the channel's mode |
+| `/mode conversation\|supervised\|auto` | Switch the channel's mode, which decides whether actions need approval; see [Authority modes](/understand/authority-modes) |
+| `/goal` | Show this channel's goal, where it came from, whether Sage can recognize when it is met, and up to four earlier entries |
+| `/goal <text>` | Set the channel's goal, which decides when a request stops. In supervised mode each request pursues it, and every action still needs your approval; conversation mode ignores it. A request already running keeps the goal it started with. See [Channel goals](/understand/authority-modes#channel-goals) |
+| `/goal clear` | Remove the goal; supervised requests then stop when their requested actions finish |
 | `/model` | Show this chat's model and where its value comes from |
-| `/model <name>` | Change the chat's **Model** setting in Mythic; the conversation continues with the new model. Mythic lets only the channel's creator or an operation lead or admin change it. See [Choose and change a model](/guides/models) |
+| `/model <name>` | Change the chat's **Model** setting in Mythic as the operator who sent the command; the conversation continues with the new model, and every other setting is kept. Mythic lets only the channel's creator, an operation lead, or an admin change it, whoever owns the channel's API token. See [Choose and change a model](/guides/models) |
 | `/list` | List active Sage chat sessions |
 | `/tools` | List Sage's public Mythic tool functions, descriptions, and access requirements: a deterministic inventory, no model call |
 | `/tools staged` | List the binaries in Sage's [tool drop zone](/reference/tools-and-capabilities#tool-drop-zone): sha256, type, architecture, matching TTPs, and whether Mythic already holds them |
 | `/report [identity]` | Show retained identity/membership observations shared across assisted chats in this operation engagement, unknown access prerequisites, and next checks: one bounded check, no new task |
-| `/stop` | Cooperatively stop the running agent on this channel, and close the channel's coding-agent connection (its saved model selection stays) |
+| `/report ghostwriter` | Draft one finding in the configured Ghostwriter report for each weakness this operation's engagement ledger proves. Two weakness classes are drafted so far; other proved rows are listed as proved, not drafted. Needs the **Ghostwriter URL** and **Ghostwriter Report ID** settings and your own `GHOSTWRITER_API_KEY` user secret, and drafting a new finding needs the OpenAI, LiteLLM Gateway, or Custom provider. See [Ghostwriter](/guides/ghostwriter) |
+| `/report ghostwriter check` | Change nothing: show each Ghostwriter setting and where it came from, your Ghostwriter role, whether the report is visible, the size of the findings library, and whether the server has every operation drafting needs. Neither Ghostwriter command shows the token |
+| `/stop` | Cooperatively stop the running agent on this channel, including while it waits on a Mythic task's output, and close the channel's coding-agent connection (its saved model selection stays) |
 | `/bloodhound [force] [dir]` | Connect, report, or rebind the BloodHound MCP, reporting connection and ingest readiness separately; see [BloodHound](/guides/bloodhound) |
 | `/mcp <list\|tools\|call\|connect\|disconnect\|policy>` | Manage MCP servers; see [Connecting MCP servers](/guides/mcp-servers) |
-| `/sandbox [shell\|python] <code>` | Run an isolated local snippet (no network or host mounts; needs no Mythic scope) |
+| `/sandbox [shell\|python] <code>` | Run an isolated local snippet (no network or host mounts; needs no Mythic scope). The result names the executor that ran it. Where no Sandbox executor exists, it replies that the Sandbox is unavailable, with the reason |
 | `/acp` or `/acp status` | Show this chat's coding-agent connection. Experimental and configuration only: Sage sends the coding agent no prompt. See [Connect a coding agent](/guides/coding-agent) |
 | `/acp connect codex` | Connect this chat to the Codex worker you deployed |
 | `/acp models` | List the model IDs the worker offers, with the current one marked |
@@ -54,6 +59,8 @@ Available with the separate `Sage Watcher` model; see the
   shared across chats in the same operation and persists once written. A new operation can show an
   empty ledger: viewing operation details or callbacks does not record an achieved effect, and
   reading `/state` does not add rows.
+- `/report`, including `/report ghostwriter`, is available only in conversation and supervised
+  mode.
 - `/acp` never builds or calls a Sage model, and the `Sage Watcher` model does not offer it.
 - `/tools` and simple questions such as *"list your tools"* use the same deterministic inventory
   without a model call. Before a session is initialized, live token availability is unverified.

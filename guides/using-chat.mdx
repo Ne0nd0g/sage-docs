@@ -1,20 +1,29 @@
 ---
 title: "Using Sage in chat"
-description: "Working with a Sage chat channel: choosing a mode, approving guarded actions, and stopping a running agent."
+description: "Working with a Sage chat channel: choosing a mode and a goal, approving guarded actions, and stopping a running agent."
 ---
 
 Every Sage session is created through Mythic's **New AI Chat** dialog. Channel creation and the
 bot-token decision are covered in [Chat channel configuration](/guides/chat-config); this page is
 the day-to-day operating manual. Mythic renders
-Sage output as markdown, and shows each tool execution as an updating, collapsible card.
+Sage output as markdown, and shows each tool execution as an updating, collapsible card, including
+a tool the Supervisor runs itself, such as listing callbacks.
 
-## Pick a mode
+## Pick a mode and a goal
 
 Set `mode` when you create the channel, or switch it live with `/mode` (no argument reports the
-current mode). Start in `conversation`, which is read-only; move to `supervised` when you want
-Sage to propose actions you approve one at a time. `auto` is experimental: use it only for
-research and evaluation against a prepared, scoped objective in a lab. What each mode permits is
-defined in [Authority modes](/understand/authority-modes).
+current mode). The mode decides only whether actions need approval. Start in `conversation`, which
+is read-only; move to `supervised` when you want Sage to propose actions you approve one at a time.
+`auto` is experimental: use it only for research and evaluation against a prepared, scoped
+objective in a lab. What each mode permits is defined in
+[Authority modes](/understand/authority-modes).
+
+A channel goal decides when a request stops. Without one, a supervised request stops when the
+actions you asked for finish. To have each supervised request pursue an objective until Sage has
+evidence that proves it, set a goal with `/goal <text>`; every action still waits for your
+approval. `/goal` shows the goal and `/goal clear` removes it. Conversation mode ignores a goal,
+and in `auto` the prompt that starts the run is the goal. See
+[Channel goals](/understand/authority-modes#channel-goals).
 
 ## Reading the chips
 
@@ -29,8 +38,8 @@ live configuration and connection state without a model call:
 | Agent | The specialist currently executing your request, or `Idle`. |
 | Policy | How Sage selects its next move. `hybrid` (the default) asks the model to choose only at real branches of an otherwise deterministic plan; `symbolic` always takes the first admissible action and cannot interpret Respond guidance; `llm` asks the model on every nonempty frontier. |
 | Model | The model this chat is actually using. Click it to run `/model`, which shows or changes it; see [Choose and change a model](/guides/models). |
-| Mode | The authority mode in force. Click it to run `/mode`. |
-| Autonomous | Whether deterministic multi-hop solving is forced for this session. |
+| Mode | The authority mode in force, which decides whether actions need approval. Click it to run `/mode`. |
+| Goal | This channel's goal for the current request: `none`, `set` (a goal you or an `auto` prompt set), or `each prompt` (a channel migrated from the retired Autonomous Solve setting). Click it to run `/goal`. |
 | Mythic Tools | How many Mythic tools the channel's bot token can invoke, after scope checks. |
 | BloodHound | What BloodHound can do on this turn: `not configured` (no URL or token set), `unavailable` (configured but not connected, or BloodHound CE did not answer a read), `degraded` (graph reads work, ingest does not), or `connected`. `unavailable` and `degraded` show as warnings. Hover over the chip for the reason, and click it to run `/bloodhound`. |
 | MCP Servers, MCP Tools | How many MCP servers are connected and how many tools they provide. Click MCP Servers to run `/mcp`. |
@@ -42,7 +51,7 @@ rather than in the channel config, which stores it in plaintext. Changing the mo
 settings continues the same conversation; changing the API key, provider, or endpoint starts a new
 one. See [Choose and change a model](/guides/models).
 
-<Frame caption="The header of a supervised Sage channel (captured November 2026). Provider and Max Steps sit beside the channel description; the chip row below scrolls sideways when it is wider than the window, which hides the MCP Tools and Rounds chips here.">
+<Frame caption="The header of a supervised Sage channel (captured November 2026, before Sage 0.5.0). Provider and Max Steps sit beside the channel description; the chip row below scrolls sideways when it is wider than the window, which hides the MCP Tools and Rounds chips here. From Sage 0.5.0 the Goal chip takes the place of the Autonomous chip shown here.">
   ![A Sage channel header with Provider OpenAI and Max Steps 200 beside the description, and a chip row below: Agent Idle, Policy hybrid, Mode supervised, Model, Autonomous off, Mythic Tools 31, BloodHound connected in green, and MCP Servers 1](/assets/chat-chips.png)
 </Frame>
 
@@ -54,20 +63,37 @@ payload, adding a credential) pauses as a native Mythic approval card before it 
 downloads) never prompt, and neither does staging a tool binary into Mythic's file store; the task
 that runs that binary still does.
 
+The three responses mean the same in every supervised request, with or without a goal. **Accept**
+runs only the action shown, once. **Reject** runs nothing and denies that action, and any
+equivalent one, for the rest of the request. **Respond** runs nothing, passes your text to Sage as
+guidance, and denies only the action shown, so the next proposal arrives as its own card. The exact
+rules are in [Supervised approvals](/understand/authority-modes#supervised-approvals).
+
+Sage checks a proposal before it shows the card. An action that would be refused after Accept, such
+as a DCSync the engagement gate blocks or a tool download with no pinned source, goes back to the
+specialist with its reason, and you see no card for it. Every check runs again after you accept.
+
 Each specialist step carries at most one guarded action. When a step ends at its action or at one of
 its limits, the Supervisor chooses the next step, and the next guarded action arrives as a new card.
-See [Bounded supervised steps](/understand/authority-modes#bounded-supervised-steps).
+A step that already completed its action in the same request is not carded again. See
+[Bounded supervised steps](/understand/authority-modes#bounded-supervised-steps).
 
 When the card shows a direct Mythic task proposal, it displays the deterministically prepared
-command and arguments. If the command schema or selected registered file changes before issuance,
-Sage stops and requires a fresh proposal.
+command and arguments. The step that proposed it names its one command, and a proposal for any
+other command is removed before its card. If the command schema or selected registered file changes
+before issuance, Sage stops and requires a fresh proposal.
 
-If an accepted task has not returned a confirmed result by the wait deadline, the request ends
-with the exact Mythic task ID and an incomplete-observation notice. The task's outcome is still
-unknown; Sage does not silently re-issue it. A fresh request can inspect that task's output before
-you decide whether to approve another action. A task can also end the wait while Mythic still shows
-a settling status such as `Completion Function Running...`; Sage then names that status and says
-that credentials or files the completion function registers may not be in Mythic yet.
+If an accepted task has not returned a confirmed result by the wait deadline, Sage reports the
+exact Mythic task ID with an incomplete-observation notice, and a request without a goal ends
+there. The task's outcome is still unknown; Sage does not silently re-issue it. A fresh request can
+inspect that task's output before you decide whether to approve another action. A goal request can
+go on past such a task, but it issues no later task until Mythic shows that task finished,
+successfully or not.
+
+A task can also end the wait while its Mythic completion handler, such as a credential parser, has
+not finished; Sage then says so, and says that credentials or files the handler registers may not
+be in Mythic yet. A handler that failed after the agent succeeded is reported as a post-processing
+error, with the task's output and the failed handler's name.
 
 ## After Sage restarts
 
@@ -79,6 +105,9 @@ restart interrupted is settled when Mythic sends Sage its startup message:
 - An approval card that was still waiting stays open; answer it as usual.
 - If you answered a card while Sage was down, Sage adds a **Continue saved decision / Stop** card to
   the same request. **Continue** applies your decision exactly as you made it; **Stop** discards it.
+- A message you sent while Sage was restarting, which no Sage process had received yet, is
+  answered once Mythic delivers it. Sage waits out Mythic's delivery window (75 seconds) and closes
+  such a request only if it is still unanswered then.
 - Any other open request is closed with a notice, and nothing from it is resent.
 
 <Frame caption="Sage restarted while this request waited for approval, and the operator approved the process-listing task in the meantime. Sage asks before it applies that decision: Continue runs the approved action once, and Stop runs nothing.">
@@ -97,11 +126,12 @@ Two controls stop work, at different layers:
 - **The composer stop button.** While Sage is streaming a response, the composer area shows an
   "AI response in progress" banner with a stop button to the right of where you type. Use it to
   cancel the in-flight request.
-- **`/stop`.** Cooperatively stops the agent running on the channel. Use it when Sage is mid-run
-  and you want the agent itself to halt cleanly.
+- **`/stop`.** Cooperatively stops the agent running on the channel, including while it waits on a
+  Mythic task's output. Use it when Sage is mid-run and you want the agent itself to halt cleanly.
 
-The autonomous controller also enforces its own hard stop-losses (a cycle cap, wall clock, token
-budget, and no-progress loop-breaker), independent of your Max Steps setting.
+Sage's controller, which runs `auto` requests and supervised requests with a goal, also enforces
+its own hard stop-losses (a cycle cap, wall clock, token budget, and no-progress loop-breaker),
+independent of your Max Steps setting.
 
 ## What you can see
 
@@ -111,6 +141,13 @@ budget, and no-progress loop-breaker), independent of your Max Steps setting.
   tools from guarded actions. `/tools staged` lists the binaries in Sage's
   [tool drop zone](/reference/tools-and-capabilities#tool-drop-zone).
 - `/report` shows retained identity and membership observations and suggested next checks.
+  `/report ghostwriter` drafts Ghostwriter report findings from the weaknesses Sage proved, and
+  `/report ghostwriter check` shows the Ghostwriter settings without writing anything. With your
+  own Ghostwriter API token stored as a user secret, you can also ask about Ghostwriter in
+  conversation mode, or in supervised mode without a goal, and a read-only specialist answers. See
+  [Ghostwriter](/guides/ghostwriter).
+- `/goal` shows the channel's goal, where it came from, and whether Sage can recognize when it is
+  met.
 
 In supervised mode, Sage also checks the Supervisor's closing against the steps it recorded for the
 request:

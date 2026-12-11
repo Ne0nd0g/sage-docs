@@ -26,9 +26,10 @@ expects that step to prove, and runs it only when you approve.
 Sage installs into a Mythic server the same way a payload type or C2 profile does, and it has no
 function outside one. It runs on the control plane and operates through your Mythic payloads.
 It is not an implant, and it does not create a Sage payload callback. Sage is a native Mythic
-**chat container**, so it requires Mythic v4: chat containers do not exist before v4. See
-[Limitations and validated configuration](/understand/limitations) for what each release was
-validated on.
+**chat container**, so it requires Mythic v4.0.15 or later: chat containers do not exist before
+v4, and older v4 servers cannot save Sage's channel status chips or show it the operation UUID
+that keys its saved state. See [Limitations and validated configuration](/understand/limitations) for
+what each release was validated on.
 
 Three boundaries define the product:
 
