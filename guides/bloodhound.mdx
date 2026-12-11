@@ -169,7 +169,8 @@ Sage checks the connected server, not a checkout on disk, with one read-only sta
 - Graph collection checks again before its first target task, and ingest checks again before it
   uploads. Against an incompatible server neither tasks the target nor uploads, and the result is
   **Collection failed**.
-- Autonomous solves fail closed until the connected server answers the status probe.
+- Requests that Sage's controller runs (auto mode, and supervised requests in a channel with a
+  goal) fail closed until the connected server answers the status probe.
 
 The usual cause is a stale image or a custom checkout without the patch. Syncing Sage source into
 the service directory does not change `/opt/bloodhound_mcp`, and a restart alone does not pick up a
@@ -200,9 +201,11 @@ BloodHound reads `connected` once more. When a request reaches the BloodHound ag
 is `not configured` or cannot answer a read, the agent replies with an explanation of that state,
 says that it read no graph data, and names the fix, instead of letting its tools fail.
 
-- Ordinary conversation and supervised chats answer normally with no BloodHound credentials.
-- **Autonomous solves fail closed, on purpose.** A solve reasons over the attack graph, so running
-  one without the graph would mean acting blind. The request is refused with a message that names
+- Conversation, and supervised chats without a goal, answer normally with no BloodHound
+  credentials.
+- **Goal requests fail closed, on purpose.** Sage's controller, which runs auto mode and supervised
+  requests in a channel with a goal, reasons over the attack graph, so running one without the
+  graph would mean acting blind. The request is refused with a message that names
   BloodHound and repeats the setup steps.
 - Nothing is retried pointlessly: when required credentials resolve nowhere, Sage does not spawn
   an MCP server it knows will exit, and it does not retry a credential set that already failed.
