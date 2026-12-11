@@ -7,12 +7,17 @@ anyone, including an adversary.
 
 ## Git ground rules (non-negotiable)
 
-- Never commit, push, tag, sign, amend, reset, or publish on the user's behalf. The user makes every
-  commit, and every commit is GPG-signed with the user's YubiKey.
+- Never push, tag, sign, amend, reset, or publish on the user's behalf, and never commit on `main`
+  or `dev`. Every commit that reaches `dev` is GPG-signed with the user's YubiKey.
 - Never do work on `main`. The minimum working branch is `dev` or a branch created from `dev`.
   Before starting work, verify the branch is based on an up-to-date `dev`.
-- Stage completed work and draft a ready-to-use commit message for it. Never run `git commit`
-  yourself: the user makes every commit, and every commit is GPG-signed with the user's YubiKey.
+- Docs for a change to Sage go on a working branch named after the Sage branch that makes the
+  change (`feature/<name>`), created from an up-to-date `dev`. On that branch, commit each finished,
+  checked change yourself, unsigned: `git commit --no-gpg-sign`. The user re-signs every commit when
+  the branch lands on `dev` together with its Sage branch. Never rebase or merge it into `dev`
+  yourself, and never push it.
+- All other work: stage completed work and draft a ready-to-use commit message for it. Never run
+  `git commit` yourself there: the user makes the commit, GPG-signed with the user's YubiKey.
   When the user prefers to stage one combined batch (normal for large setup work), leave the tree
   unstaged for them and still provide the suggested single message.
 - Host-specific notes live in `AGENTS.local.md`, which is excluded from git via `.git/info/exclude`
