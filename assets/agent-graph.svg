@@ -43,5 +43,11 @@
   <text x="776" y="51" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="13.5" font-weight="600" fill="#111827">Autonomous Executor</text>
   <text x="776" y="69" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="11" fill="#6b7280">runs beside the graph</text>
 </g>
+<g>
+  <rect x="726" y="236" width="216" height="64" rx="10" fill="#ffffff" stroke="#0891B2" stroke-opacity="0.55"/>
+  <g transform="translate(746.25,250.00) scale(0.05078)" fill="#0891B2"><path d="M64 0C28.7 0 0 28.7 0 64L0 448c0 35.3 28.7 64 64 64l256 0c35.3 0 64-28.7 64-64l0-288-128 0c-17.7 0-32-14.3-32-32L224 0 64 0zM256 0l0 128 128 0L256 0zM112 256l160 0c8.8 0 16 7.2 16 16s-7.2 16-16 16l-160 0c-8.8 0-16-7.2-16-16s7.2-16 16-16zm0 64l160 0c8.8 0 16 7.2 16 16s-7.2 16-16 16l-160 0c-8.8 0-16-7.2-16-16s7.2-16 16-16zm0 64l160 0c8.8 0 16 7.2 16 16s-7.2 16-16 16l-160 0c-8.8 0-16-7.2-16-16s7.2-16 16-16z"/></g>
+  <text x="776" y="263" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="13.5" font-weight="600" fill="#111827">Ghostwriter</text>
+  <text x="776" y="281" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="11" fill="#6b7280">reads reports (optional)</text>
+</g>
 <text x="490" y="345" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="12" font-style="italic" fill="#9ca3af">The model decides intent; the mechanics below it are code.</text>
 </svg>
