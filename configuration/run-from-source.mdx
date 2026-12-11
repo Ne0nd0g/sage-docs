@@ -1,6 +1,6 @@
 ---
 title: "Run from source and debug logging"
-description: "Run Sage as a local Python process against a Docker-backed Mythic, and turn on debug logging for either setup."
+description: "Run Sage as a local Python process against a Docker-backed Mythic, run the unreleased dev branch, and turn on debug logging for either setup."
 ---
 
 The supported install runs Sage as a Mythic-installed container; see the
@@ -9,7 +9,9 @@ troubleshoot, you can instead run Sage from a source checkout as an ordinary Pyt
 Mythic itself stays in Docker. Sage can run on the Mythic host or on another machine that can reach
 it.
 
-To raise log verbosity on a normal Mythic install, skip to [Debug logging](#debug-logging).
+To try changes that have not been released yet, see
+[Run the development branch](#run-the-development-branch). To raise log verbosity on a normal
+Mythic install, skip to [Debug logging](#debug-logging).
 
 ## What you need
 
@@ -108,6 +110,111 @@ When you are done, stop the source run and start the container again with
 
 If you contribute to Sage, the repository also includes a restart script used by its maintainers
 that wraps these steps; the steps above do not need it.
+
+## Run the development branch
+
+Sage's `main` branch holds released code. Each release is tagged `v<version>` on `main` and
+published as the container image the [Quickstart](/quickstart) installs. The `dev` branch is where
+changes collect before the next release. Run `dev` to try a fix before it ships; run a release for
+operations.
+
+<Warning>
+  The `dev` branch is unreleased. It has not been through a release's validation, it can break or
+  change without notice, and no container image is published for it. It carries the same
+  authorized-use terms and autonomous-agent risks as any Sage release.
+</Warning>
+
+### Install the dev branch in Mythic
+
+Because `dev` has no published image, build one locally. Without a local build, the install looks
+like it worked but runs a mix of versions: the `config.json` on `dev` still names the last release's
+image, and Mythic mounts the installed service directory over the image's copy of Sage's code. Sage
+then runs the `dev` code on the release image's Python packages and bundled BloodHound MCP server.
+When `dev` has changed those dependencies, Sage can fail to start or behave unlike either version.
+
+<Steps>
+  <Step title="Archive your runtime state">
+    If Sage is already installed, the install deletes `InstalledServices/sage/` and replaces it,
+    including the databases, the Engagement State Ledger, trace history, and `.env`. Archive the
+    state and copy `.env` somewhere else first; see
+    [Clean resets](/configuration/runtime-state#clean-resets).
+  </Step>
+  <Step title="Turn on local builds">
+    From your Mythic directory:
+
+    ```bash
+    sudo ./mythic-cli config set sage_use_build_context true
+    ```
+
+    Set it before you install. The installer leaves an existing value alone, so a setting left at
+    `false` by an earlier release install stays `false`.
+
+    `config set` changes only settings that already exist in Mythic's `.env` file, and Mythic adds
+    Sage's settings the first time it installs Sage. On a Mythic that has never had Sage installed,
+    the command prints `Failed to find any matching keys for sage_use_build_context` and changes
+    nothing, yet still exits successfully. In that case, add the setting to `.env` in your Mythic
+    directory yourself, then confirm Mythic reads it:
+
+    ```bash
+    echo 'SAGE_USE_BUILD_CONTEXT="true"' | sudo tee -a .env
+    sudo ./mythic-cli config get sage_use_build_context
+    ```
+
+    Append the line only when the command reported no matching keys; otherwise `.env` already has
+    the setting, and `config set` is the way to change it.
+  </Step>
+  <Step title="Install the branch">
+    ```bash
+    sudo ./mythic-cli install github https://github.com/MythicAgents/sage dev
+    ```
+
+    The branch name follows the repository URL. The installer clones `dev`, asks before it replaces
+    an existing install (add `-f` to skip the question), then builds the image from the cloned files
+    and starts Sage. The build fetches and installs Sage's dependencies, so it takes longer than
+    pulling the published image.
+  </Step>
+  <Step title="Confirm Sage runs your build">
+    ```bash
+    sudo ./mythic-cli logs sage
+    ```
+
+    Find the startup banner, a line that begins `Sage build_commit=`. A local build has no commit or
+    version stamped into it, so it reads `build_commit=unknown` and `version=unknown`. If the banner
+    shows a commit and a release version instead, Sage is still running the published image: check
+    the setting with `sudo ./mythic-cli config get sage_use_build_context`, set it to `true`, and
+    rebuild with `sudo ./mythic-cli build sage`.
+  </Step>
+</Steps>
+
+To move to newer `dev` commits, archive your state and run the install command again. The installer
+clones the branch fresh each time; the installed directory has no git history to pull.
+
+To go back to a release, archive your state, turn local builds off, and install without a branch
+name:
+
+```bash
+sudo ./mythic-cli config set sage_use_build_context false
+sudo ./mythic-cli install github https://github.com/MythicAgents/sage
+```
+
+The installer then pulls the image that the release's `config.json` names.
+
+### Run the dev branch from source
+
+From your Sage clone, switch to `dev` and reinstall the pinned dependencies, because `dev` can
+change them:
+
+```bash
+git switch dev
+.venv/bin/pip install -r Payload_Type/sage/requirements-dev.txt -c Payload_Type/sage/constraints.txt
+```
+
+Then start Sage as in [Run Sage from source](#run-sage-from-source). A source run's banner also
+reads `build_commit=unknown`, and its `version` field shows the last release's number until the
+next release is prepared on `dev`, so use `git log -1` to see which commit you are running.
+
+To update, run `git pull` and the `pip install` line again, then restart Sage. To go back to the
+release, run `git switch main` and the same `pip install` line.
 
 ## Debug logging
 

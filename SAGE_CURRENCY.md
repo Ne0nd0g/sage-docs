@@ -40,7 +40,7 @@ page-level line mapping is done during verification, not recorded here.
 | `configuration/environment` | `config.json`, `Payload_Type/sage/dotenv_bootstrap.py`, `Payload_Type/sage/config.py`, `Payload_Type/sage/.env` (container-wide settings), `Payload_Type/sage/sage_chat/models.py` (option text), `Payload_Type/sage/ai/langgraph/step_bounds.py`, `Payload_Type/sage/ai/langgraph/step_ledger.py` |
 | `configuration/edit-files-from-mythic` | `Payload_Type/sage/prompts/` (`README.md`, file headers, `step_bounds`), `Payload_Type/sage/ai/langgraph/step_bounds.py` (`front_matter_bounds`), `Payload_Type/sage/ai/langgraph/prompt_loader.py` (read per agent build, `str.format()` rendering and fallback, `tools` filter), `Payload_Type/sage/ai/langgraph/ttp_library.py` (read per lookup, skip rules), `Payload_Type/sage/ttps/contracts/README.md`, `Payload_Type/sage/ai/langgraph/staged_tools.py` (`binary_filename` index, per-call scan), `Payload_Type/sage/dotenv_bootstrap.py` (read once at startup), `Payload_Type/sage/Dockerfile` (`WORKDIR /Mythic/`), `Payload_Type/sage/requirements.txt` (`mythic-container` pin); `mythic-container` `mythic_service.py` (file browser rooted at the running script's folder); Mythic `MythicReactUI` Installed Services Chat tab and Container Files dialog (labels), `hasura-docker/metadata/actions.yaml` and `mythic-docker` `initialize.go` (`noSpectators` file routes), `Mythic_CLI` (`installservice.go` reinstall replaces the directory, `serviceMetadata.go` `/Mythic/` bind mount and `sage_use_volume`), no container restart in the 4.0.8 UI |
 | `configuration/runtime-state` | `README.md` (restart contract), `Payload_Type/sage/sage_chat/restoration.py`, `Payload_Type/sage/sage_chat/session.py` (channel session records), `Payload_Type/sage/sage_chat/service.py` (startup settlement), `Payload_Type/sage/sage_chat/hitl.py` (Continue/Stop card), `Payload_Type/sage/runtime_db.py`, `Payload_Type/sage/ai/langgraph/engagement_store.py` (ledger tables, legacy-file guard), `Payload_Type/sage/ai/langgraph/engagement_ledger.py`, `skills/sage-goad-reset/scripts/engagement_ledger_migrate.py`, `Payload_Type/sage/container/`, Mythic CLI (`stop`/`start`) |
-| `configuration/run-from-source` | `README.md` (Requirements, Local development, `.env` loading), `Payload_Type/sage/main.py`, `Payload_Type/sage/dotenv_bootstrap.py` (`.env.local` then `.env`), `Payload_Type/sage/runtime_db.py` (default `sage.db` path), `Payload_Type/sage/requirements*.txt`, `constraints.txt`, the repo's local restart script (env defaults it applies); `mythic-container` `logging.py`/`config.py` (`DEBUG_LEVEL`); Mythic `Mythic_CLI` (`debug_level`, `stop`/`start`/`restart`/`remove`/`add`/`logs`, loopback port bindings) |
+| `configuration/run-from-source` | `README.md` (Requirements, Local development, `.env` loading), `Payload_Type/sage/main.py`, `Payload_Type/sage/dotenv_bootstrap.py` (`.env.local` then `.env`), `Payload_Type/sage/runtime_db.py` (default `sage.db` path), `Payload_Type/sage/requirements*.txt`, `constraints.txt`, the repo's local restart script (env defaults it applies); `mythic-container` `logging.py`/`config.py` (`DEBUG_LEVEL`); Mythic `Mythic_CLI` (`debug_level`, `stop`/`start`/`restart`/`remove`/`add`/`logs`, loopback port bindings; `install github <url> [branch]`, `-f`, `config get`, `build`, `<service>_use_build_context` kept when already set, service directory bind-mounted at `/Mythic/`); `.github/workflows/container.yml` (images published from `main` only), `docs/development/RELEASING.md` (branch roles, bind-mount note), `config.json` (`remote_images.sage`), `Payload_Type/sage/_version.py` and `Payload_Type/sage/Dockerfile` (startup banner, `unknown` build commit and version in a local build) |
 | `configuration/observability` | `skills/phoenix-traces/`, `Payload_Type/sage/container/`, `Payload_Type/sage/ai/phoenix_tracing.py`, `Payload_Type/sage/ai/langgraph/kernel_tracing.py`, `Payload_Type/sage/main.py` (tracer registration, `SIGUSR1` stack dump) |
 | `reference/tools-and-capabilities` | `docs/reference/TOOLS_AND_CAPABILITIES.md`, `Payload_Type/sage/tools/`, `Payload_Type/sage/.dockerignore` (drop zone excluded from images), `Payload_Type/sage/ai/langgraph/staged_tools.py` (`list_staged_tools`), `Payload_Type/sage/ai/langgraph/capabilities.py` (capability catalog), `Payload_Type/sage/sage_chat/models.py` (declared channel scopes), `Payload_Type/sage/ai/langgraph/operation_context.py` (event-log engagement marker), `Payload_Type/sage/ai/langgraph/model.py` (Supervisor tool binding), `Payload_Type/sage/ai/langgraph/mythic_capability_adapter.py` (payload profiles), `Payload_Type/sage/ai/langgraph/mythic_tools.py` (tool safety, scopes, discovery and tasking), `Payload_Type/sage/ai/langgraph/command_parameter_schema.py`, `Payload_Type/sage/ai/langgraph/command_builder.py`, `Payload_Type/sage/ai/comparison_tool_surface.py` (agent-visible tool lists), `Payload_Type/sage/prompts/` (frontmatter tool lists) |
 | `reference/slash-commands` | `Payload_Type/sage/sage_chat/slash.py`, `Payload_Type/sage/prompts/` |
@@ -334,3 +334,37 @@ above, and `50aa661..cbff42f` is one commit, the release preparation:
   run and says auto mode was not run live, which matches `understand/limitations`, `index` and
   `understand/authority-modes`. The `v0.4.0` Validation section links the releases list, because the
   release was still a draft at verification time.
+
+Run the development branch (2026-12-10), a new section on `configuration/run-from-source` and a link
+from `quickstart`. Every Sage fact was read at tag `v0.4.0` (the recorded baseline) and holds unchanged
+on `dev` at `f02ed19`; the baseline does not move.
+
+- Branch roles and image publishing: `.github/workflows/container.yml` publishes from `main` only
+  (`dev`, pull requests and manual runs build without pushing), and `docs/development/RELEASING.md`
+  says `main` moves only by fast-forward from `dev`. Between releases, `config.json` on `dev` names
+  the last release's image.
+- The version mix: `RELEASING.md` ("By default Mythic bind-mounts Sage's service directory over the
+  image's copy of the source"), confirmed in Mythic `Mythic_CLI` at `e59fb17` (`v4.0.0rc10`):
+  `Add3rdPartyService` mounts the service directory at `/Mythic/` unless `<service>_use_volume` is
+  true, and uses the remote image when `<service>_use_build_context` is false. On 2026-12-10 `dev`
+  had changed `requirements.txt` and `constraints.txt` since `v0.4.0`; the page does not name dev's
+  changes.
+- Installer behavior at `e59fb17`: `install github url [branch] [-f]` clones the branch;
+  `InstallFolder` asks before replacing an existing service (skipped by `-f`), removes the directory
+  (`os.RemoveAll`), copies the new one, and runs `BuildServices` (`docker compose build`, then
+  `up -d`); `InstallFolder` sets `<service>_use_build_context` to `false` only when the key is
+  absent. `config get` exists. `config set` (`SetConfigStrings`, `env.go:613-631`) updates only
+  keys already in `.env`; with no match it logs `Failed to find any matching keys for <key>` and
+  returns without an error exit, so on a Mythic that never installed Sage the build-context key is
+  absent and must be added by hand. `.env` lines are written as `KEY="value"` with upper-case keys
+  (`writeMythicEnvironmentVariables`), and each line ends with a newline, so appending one is safe.
+- Banner: `_version.py` `startup_banner` prints `build_commit`, `source_fp` and `version`;
+  `build_commit()` and `agent_version()` read `SAGE_GIT_COMMIT` and `SAGE_AGENT_VERSION`, whose
+  Dockerfile `ARG` defaults are `unknown`. Mythic's build passes only the arguments in its own
+  `build.env` (`GetBuildArguments`), so a local build reads `unknown` for both unless an operator
+  adds them there. A source run reads `agent_version` from the repository's
+  `agent_capabilities.json`, which on `dev` keeps the last release's number until release
+  preparation.
+- Conventions for presenting a development branch (git-flow branch roles, release channels, how
+  other projects word a dev install, not documenting unreleased features) shaped the section's
+  layout; no page cites them.
