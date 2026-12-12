@@ -34,7 +34,7 @@ page-level line mapping is done during verification, not recorded here.
 | `guides/troubleshooting` | Error strings and behaviors drawn from the pages it links; re-check whenever those pages change |
 | `reference/release-notes` | `CHANGELOG.md`, `docs/releases/` |
 | `guides/mcp-servers` | `Payload_Type/sage/mcp_tool_policy.json`, Sage MCP connect/classification code |
-| `guides/skills` | `Payload_Type/sage/ai/langgraph/skill_packages.py` (format rules, limits, digest, provenance, reviews, `config_from_env`, catalog), `Payload_Type/sage/ai/langgraph/skill_activation.py` (`activate_skill`, pages, references, card receipt), `Payload_Type/sage/ai/langgraph/model.py` (`_SKILL_PROMPTS`, `_skill_catalog_for_session`, `_skill_activation_middleware`), `Payload_Type/sage/sage_chat/skills_status.py` (`/skills`), `Payload_Type/sage/skills/README.md`, `Payload_Type/sage/.env` (skill settings), `skills/sage-skill-packages/` (`SKILL.md`, `scripts/skill_package.py`), `CHANGELOG.md` (Unreleased, Operator skills); Mythic file browser as for `configuration/edit-files-from-mythic` |
+| `guides/skills` | `Payload_Type/sage/ai/langgraph/skill_packages.py` (format rules, limits, digest, provenance, reviews, `config_from_env`, catalog), `Payload_Type/sage/ai/langgraph/skill_activation.py` (`activate_skill`, pages, references, card receipt), `Payload_Type/sage/ai/langgraph/model.py` (`_SKILL_PROMPTS`, `_skill_catalog_for_session`, `_skill_activation_middleware`), `Payload_Type/sage/sage_chat/service.py` (`_continue_settings_change`, `_build_model`: a settings change keeps the chat's skills), `Payload_Type/sage/sage_chat/skills_status.py` (`/skills`), `Payload_Type/sage/skills/README.md`, `Payload_Type/sage/.env` (skill settings), `skills/sage-skill-packages/` (`SKILL.md`, `scripts/skill_package.py`), `CHANGELOG.md` (Unreleased, Operator skills); Mythic file browser as for `configuration/edit-files-from-mythic` |
 | `guides/custom-tls` | `Payload_Type/sage/ssl_bootstrap.py`, `Payload_Type/sage/certs/`, `Payload_Type/sage/ai/langgraph/mythic_tools.py` (Mythic login and registered-file download), `mythic` client package (`mythic_utilities.py` TLS handling) |
 | `guides/findings-watcher` | `Payload_Type/sage/sage_chat/` (findings watcher) |
 | `guides/ghostwriter` | `README.md` (Ghostwriter), `docs/SECURITY_AND_DATA_HANDLING.md` (Ghostwriter row), `CHANGELOG.md` (Known issues), `Payload_Type/sage/sage_chat/ghostwriter_client.py` (settings resolution, `render_check`, required operations, read-only client), `Payload_Type/sage/sage_chat/ghostwriter_drafts.py` (weakness classes, model admission, finding fields, excerpts, tags, `ghostwriter_drafts` table, reply), `Payload_Type/sage/sage_chat/service.py` (`handle_ghostwriter_report`), `Payload_Type/sage/sage_chat/slash.py` (`/report ghostwriter`), `Payload_Type/sage/ai/langgraph/weakness_projection.py`, `Payload_Type/sage/ai/langgraph/ghostwriter_tools.py` (read tools and limits), `Payload_Type/sage/ai/langgraph/model.py` (`_ghostwriter_agent`, `_ghostwriter_reads_offered`), `Payload_Type/sage/prompts/ghostwriter.md`, `Payload_Type/sage/ai/langgraph/mythic_tools.py` (`list_callbacks`, the service-agent known issue) |
@@ -431,7 +431,7 @@ above, and the tag's tree differs from it in three release files and one evaluat
   the releases list, because the release was still a draft at verification time. It matches
   `understand/limitations`, which sends readers to each release's GitHub notes for live runs.
 
-Operator skills (2026-12-12), on Sage branch `feature/agent-skills` at `387d4ad` (unreleased; the
+Operator skills (2026-12-12), on Sage branch `feature/agent-skills` at `9e1a22d` (unreleased; the
 recorded baseline stays `v0.5.0` until the release that ships it):
 
 - Added `guides/skills` and its navigation entry. The `/skills` table and the review line are real
@@ -445,3 +445,6 @@ recorded baseline stays `v0.5.0` until the release that ships it):
   `activate_skill`. `understand/security-and-data-handling`: skills are knowledge only, and loaded
   skill text reaches the provider and Phoenix.
 - Not verified: skills under Mythic's `sage_use_volume` option (the guide says so).
+- Corrections after review (same day, Sage `9e1a22d`): a settings change now keeps a running chat's
+  skills (`service.py`), `verify` reports a package under the label `skills` unless `--source` names
+  another, and `/skills` also counts the agent prompts built into Sage.

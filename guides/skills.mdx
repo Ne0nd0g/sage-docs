@@ -77,8 +77,8 @@ These steps assume Mythic's default bind mount. With Mythic's `sage_use_volume` 
 been tested.
 
 Sage reads the skill folders each time a chat starts, so a new skill needs no restart. A chat that
-is already running keeps the skills it started with, even when its agents are rebuilt; start a new
-chat to pick up a change. A chat that Sage restores after a restart reads the folders again.
+is already running keeps the skills it started with, even when you change its mode, model, or
+provider settings; start a new chat to pick up a change. A chat that Sage restores after a restart reads the folders again.
 
 ## Approve a skill
 
@@ -119,8 +119,8 @@ byte of any file in the skill changes its digest, so the old line no longer matc
 waits for review again. The same applies when a signature changes the skill's provenance or key.
 
 `/skills` also says why a folder was not loaded, such as a `name` that does not match the folder
-or a skill that is too large. It also counts the TTP cards and Mythic agent files built into Sage;
-Sage's own tools serve those, and they are not loaded as skills.
+or a skill that is too large. It also counts the TTP cards, Mythic agent files, and agent prompts
+built into Sage; Sage serves those its own way, and they are not loaded as skills.
 
 ## Sign skills
 
@@ -149,8 +149,8 @@ it, which stops anyone from replacing a signed skill with an unsigned one. Give 
 only to a key whose every signature you would accept without reading the files.
 
 The Sage repository includes an offline command, `skills/sage-skill-packages/scripts/skill_package.py`,
-that uses Sage's own loader, so its digest and verdict match what `/skills` shows. Run it from a
-checkout of the Sage repository with Sage's Python dependencies installed:
+that uses Sage's own loader. Run it from a checkout of the Sage repository with Sage's Python
+dependencies installed:
 
 ```bash
 openssl genpkey -algorithm ed25519 -out publisher.pem
@@ -160,7 +160,10 @@ python skills/sage-skill-packages/scripts/skill_package.py verify report-style -
 ```
 
 `sign` writes `report-style.sig` beside the folder, and `inspect` prints the digest and the
-inventory of files a signature covers. Keep the private key outside Sage.
+inventory of files a signature covers. `verify` reports the package under the folder label `skills`,
+the label of Sage's default folder, so its verdict and the review line it prints match what
+`/skills` shows wherever the package sits on your machine. If you set `SAGE_SKILLS_DIR`, pass the
+label Sage shows with `--source`. Keep the private key outside Sage.
 
 ## What the agents see
 
