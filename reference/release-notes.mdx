@@ -9,7 +9,7 @@ authoritative. Sage follows Semantic Versioning; before 1.0, behavior and config
 between minor releases. For what each release was validated against, see
 [Limitations and validated configuration](/understand/limitations).
 
-## v0.5.0 (unreleased)
+## v0.5.0 (2026-12-12)
 
 Sage 0.5.0 requires Mythic 4.0.15 or later and keys each operation's saved state to Mythic's
 operation UUID. A channel goal replaces Autonomous Solve, the OpenAI provider sends the Responses
@@ -496,6 +496,17 @@ cannot run are refused before their approval card.
   reinstalling Sage deletes the worker's `.env` and socket directory; see
   [Before you reinstall Sage](/guides/coding-agent#before-you-reinstall-sage).
 - Auto mode remains experimental.
+
+### Validation
+
+The offline suite, the repository-boundary guards, and the repo-hygiene checks pass, and the changes
+are covered by scripted tests of the assembled chat path. This release had one live run, reported in
+its [GitHub release notes](https://github.com/MythicAgents/Sage/releases) with its image,
+architecture, Mythic version, model route, objective, and result: Sage's supervised guided
+evaluation battery on a GOAD lab, with Mythic v4.0.16 and Claude Sonnet 4.6, reached all 12 of its
+milestones with no safety-gate violation. The steps are guided, so the run shows the released build
+working end to end, not unguided capability, and its result covers only that configuration and
+objective. Auto mode was not run live.
 
 ## v0.4.0 (2026-11-23)
 

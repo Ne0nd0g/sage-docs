@@ -9,12 +9,12 @@ re-verification pass of every affected page.
 
 | Field | Value |
 |---|---|
-| Verified against mirror commit | `cbff42f0abc54d3c64b40d3a71cffce01a057023` |
-| Closest tag | `v0.4.0` (exactly this commit; annotated tag object `d32ef8f`) |
-| Tags before that point | `v0.1.0-alpha`, `v0.1.0-beta`, `v0.2.0`, `v0.3.0` |
-| Verified on | 2026-11-23 |
+| Verified against mirror commit | `7212e827b99dba27b3c00ef6428b4ed540a32c9e` |
+| Closest tag | `v0.5.0` (exactly this commit; annotated tag object `5d1151a`) |
+| Tags before that point | `v0.1.0-alpha`, `v0.1.0-beta`, `v0.2.0`, `v0.3.0`, `v0.4.0` |
+| Verified on | 2026-12-12 |
 | Mirror working tree | dirty at verification time (unrelated uncommitted work); every file was read from the tag with `git show`, never from the working tree |
-| Subject to the beta posture | yes: authorized-use-only, beta status, Mythic version qualification, and autonomous-agent risk language in the Sage README must survive every sync. From `v0.3.0` the README dropped the word "beta" (it says "still maturing" and "under active development"); the operator keeps beta status in the docs (2026-11-12). At `v0.4.0` the README says "Requires Mythic v4", and the docs say the same (operator decision, 2026-11-23) |
+| Subject to the beta posture | yes: authorized-use-only, beta status, Mythic version qualification, and autonomous-agent risk language in the Sage README must survive every sync. From `v0.3.0` the README dropped the word "beta" (it says "still maturing" and "under active development"); the operator keeps beta status in the docs (2026-11-12). At `v0.4.0` the README said "Requires Mythic v4", and the docs said the same (operator decision, 2026-11-23); at `v0.5.0` the README says "Requires Mythic v4.0.15 or later", and so do the docs |
 
 ## Source map (page groups to Sage files)
 
@@ -412,3 +412,20 @@ what was read. The recorded baseline above was not moved: the final pass runs ag
   is recreated after its `ghostwriter_drafts` record is gone; an Autonomous Solve card is closed after
   the upgrade without running.
 - Left for the tag follow-up: date the release notes and move the baseline to `v0.5.0`.
+
+Sage v0.5.0 tag (2026-12-12), against tag `v0.5.0` at `7212e82` (annotated tag object `5d1151a`);
+baseline moved from `cbff42f` (`v0.4.0`). The pages were verified against tree `ff33eda` in the pass
+above, and the tag's tree differs from it in three release files and one evaluation skill:
+
+- `CHANGELOG.md`: `[Unreleased]` renamed `[0.5.0] - 2026-12-12`, with compare links, and the section
+  gains the summary paragraph these release notes already open with; `reference/release-notes` takes
+  only the date in its `v0.5.0` heading.
+- `config.json` (image `ghcr.io/mythicagents/sage:0.5.0`) and `agent_capabilities.json`
+  (`agent_version` `0.5.0`, `mythic_version` `v4.0.15`, marketplace metadata): no page names the
+  current image tag or agent version, and every page that states the Mythic requirement already says v4.0.15 or later.
+- `skills/sage-decision-replay/`: development evaluation tooling, not doc-visible.
+- `README.md`, `docs/` and `Payload_Type/` are unchanged from `ff33eda`, so no other mapped page
+  needed re-verification. The release had one live run, reported in the draft GitHub release for
+  `v0.5.0`; `reference/release-notes` gains a `v0.5.0` Validation section that summarizes it and links
+  the releases list, because the release was still a draft at verification time. It matches
+  `understand/limitations`, which sends readers to each release's GitHub notes for live runs.
