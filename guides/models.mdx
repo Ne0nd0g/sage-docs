@@ -257,8 +257,10 @@ with a notice that starts "The model provider's endpoint could not be reached" a
 that the endpoint is reachable from Sage (network, VPN, or proxy). A TLS or DNS failure reads as
 "could not be reached"; for a private certificate authority, see
 [Custom TLS certificates](/guides/custom-tls). With AWS Bedrock, Anthropic, or Ollama, a
-connection failure still shows the provider's own error. When the failure came before the model
-answered or ran anything, the chat keeps its conversation and the notice says so.
+connection failure is reported as before: before the chat's model first answers, as a rejection
+notice that suggests changing **Model**, so check the endpoint before you change the model. When
+the failure came before the model answered or ran anything, the chat keeps its conversation and the
+notice says so.
 
 The OpenAI, LiteLLM Gateway, and Custom clients, for chats and for the Sage Watcher, stop trying to
 connect after 10 seconds. How long an answer may take is decided only by Sage's own timeout.

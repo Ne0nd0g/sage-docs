@@ -371,7 +371,7 @@ on `dev` at `f02ed19`; the baseline does not move.
   layout; no page cites them.
 
 Sage 0.5.0 pre-release pass (2026-12-11), against Sage `feature/release-0.5.0`, the release
-preparation branch: 200 commits after `v0.4.0`, last read at tree `90f0acc` (commit `5cf142d`).
+preparation branch: 201 commits after `v0.4.0`, last read at tree `ff33eda` (commit `f85f8e2`).
 The branch is re-signed when it lands, so its commit IDs will not exist on `dev`; the tree ID identifies
 what was read. The recorded baseline above was not moved: the final pass runs against the tag.
 
@@ -400,9 +400,10 @@ what was read. The recorded baseline above was not moved: the final pass runs ag
   its Mythic API client still does not verify Mythic's certificate, so the bundle matters for
   Mythic only on registered-file downloads.
 - Unchanged: `guides/coding-agent` (no change in its mapped files since `v0.4.0`).
-- Review corrections (2026-12-11): "could not be reached" applies to the OpenAI, LiteLLM Gateway and
+- Corrections (2026-12-11): "could not be reached" applies to the OpenAI, LiteLLM Gateway and
   Custom providers only (`operator_error.py` `provider_unanswered` matches `openai.APIConnectionError`);
-  other providers show their own error (`guides/models`, `guides/troubleshooting`, release notes). Also:
+  for other providers a connection failure before the first answer still reads as a rejection
+  (`unproven_model_notice`) (`guides/models`, `guides/troubleshooting`, release notes). Also:
   the blank OpenAI endpoint follows the adapter's fallback order (`openai_api.py`
   `effective_endpoint`); a catalog step the Supervisor selects and Sage cannot bind still ends the
   request before any card (`model.py`); a request that names its step skips the domain-control checks
