@@ -90,6 +90,10 @@ evidence that the configuration works.
   `/report ghostwriter` needs a chat on OpenAI, LiteLLM Gateway, or Custom, served by a model that
   accepts a strict JSON response schema. Ghostwriter questions in chat work with every provider.
   See [Ghostwriter](/guides/ghostwriter).
+- **Mythic service agents can look like footholds.** A service agent, such as Mythic's own
+  Ghostwriter agent, creates a callback that stands for an outside service, and Sage may treat it
+  as a target foothold. Install service agents in a different Mythic operation from the one Sage
+  works in. See [Ghostwriter](/guides/ghostwriter#limitations).
 - **macOS Docker Desktop and OrbStack need a database override.** See
   [SQLite on macOS](/configuration/runtime-state#sqlite-on-macos).
 

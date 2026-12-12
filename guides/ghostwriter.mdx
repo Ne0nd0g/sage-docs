@@ -1,0 +1,218 @@
+---
+title: "Ghostwriter"
+description: "Draft Ghostwriter report findings from the weaknesses Sage proved, and ask about your Ghostwriter projects in chat, each with your own Ghostwriter token."
+---
+
+Sage works with [Ghostwriter](https://github.com/GhostManager/Ghostwriter), the reporting
+platform, in two ways. `/report ghostwriter` drafts report findings from the weaknesses this
+operation's [engagement ledger](/guides/engagement-ledger) proves, and a read-only Ghostwriter
+specialist answers questions about your Ghostwriter projects, reports, findings library, and
+oplogs in chat. Both are optional. Without the settings on this page, Sage calls nothing and
+behaves as it did before Ghostwriter support.
+
+A draft is a starting point for a consultant. Sage leaves every finding it creates incomplete, and
+a draft is evidence only through the Mythic tasks it cites.
+
+## Before you start
+
+- A Ghostwriter server that Sage can reach over HTTPS. If its certificate comes from an internal
+  certificate authority, add that authority to Sage's [certificate bundle](/guides/custom-tls);
+  Sage never turns certificate verification off.
+- The ID number of the Ghostwriter report that drafts go into.
+- Your own Ghostwriter API token, for your own Ghostwriter account. Sage acts with exactly the
+  access Ghostwriter gives that token, so it must be able to see the report and add findings to
+  it. Every operator who uses these features adds their own token.
+- For drafting new findings, a chat whose [provider](/guides/models) is OpenAI, LiteLLM Gateway,
+  or Custom, served by a model that accepts a strict JSON response schema. Questions in chat work
+  with every provider.
+
+## Configure Sage
+
+<Steps>
+  <Step title="Add your token as a Mythic user secret">
+    In Mythic, open **Settings**, **My Settings**, **Secrets**, and add `GHOSTWRITER_API_KEY` with
+    your Ghostwriter API token as its value. Sage reads the token only from the user secret of the
+    operator who sent the request, never from a chat field or the environment. Each operator
+    works in Ghostwriter as themselves, and Ghostwriter's own access control applies.
+  </Step>
+  <Step title="Set the Ghostwriter address and report">
+    Set **Ghostwriter URL** and **Ghostwriter Report ID** in the chat's
+    [configuration](/guides/chat-config). The URL is a bare `https` address with no path, for
+    example `https://ghostwriter.example`. The report ID is the report's number in Ghostwriter.
+
+    Sage takes each value from the first of these that is set: the chat field, your user secret of
+    the same name (`GHOSTWRITER_URL`, `GHOSTWRITER_REPORT_ID`), then the container environment
+    (see [Ghostwriter settings](/configuration/environment#ghostwriter-settings)).
+  </Step>
+  <Step title="Check the connection">
+    Run `/report ghostwriter check` in a conversation or supervised channel, as described in the
+    next section.
+  </Step>
+</Steps>
+
+## Check the connection
+
+`/report ghostwriter check` changes nothing in Ghostwriter and never shows the token. It answers
+with a table:
+
+| Row | What it shows |
+|---|---|
+| `GHOSTWRITER_URL`, `GHOSTWRITER_REPORT_ID` | The value Sage will use and where it came from: `ui-config` (the chat field), `user-secret`, `environment`, or `default` when unset |
+| `GHOSTWRITER_API_KEY` | `set` or `unset`; its source can only be `user-secret` |
+| Ghostwriter role | The role Ghostwriter reports for your token |
+| Report visible | Whether your token can see the configured report |
+| Findings library entries | How many findings-library entries your token can see |
+| Required operations | `all present`, or the Ghostwriter API operations drafting needs that your token cannot use |
+
+The last four rows appear only when every setting is valid and Ghostwriter answered. Below the
+table, the check lists each missing or malformed setting, or the error when Ghostwriter did not
+answer. When it reached Ghostwriter, it ends with **Ready to draft.** or, if the report is not
+visible, the library shows no entries, or an operation is missing, **Not ready to draft yet.**
+
+## Draft findings
+
+Run `/report ghostwriter` in a conversation or supervised channel. Sage reads this operation's
+engagement ledger and drafts one finding in the configured report for each proved weakness of a
+class it drafts, writing to Ghostwriter with your token. It drafts two weakness classes so far:
+
+| Weakness | Finding title Sage uses |
+|---|---|
+| A Group Policy Object that a non-administrative principal can modify | Group Policy Object Writable by a Non-Administrative Principal |
+| A LAPS password that a non-administrative account can read | LAPS Password Readable by a Non-Administrative Account |
+
+The reply lists every other proved ledger row as proved, not drafted.
+
+### How a new finding is written
+
+For each weakness that has no finding yet, Sage searches your findings library by title for
+candidate entries. It then makes one call to the chat's model, with no tools, covering every new
+weakness at once. For each weakness the model either picks the library entry a consultant would
+report for it, or picks none and writes the description, impact, mitigation, and replication
+steps. The model sees weakness class labels, entity names, root-cause facts, the effects that
+followed, and the library candidates. It never sees task output, Mythic task numbers, or
+credential values.
+
+Sage checks the answer before it writes anything. An answer that names a candidate Sage did not
+offer for that weakness, leaves a weakness out, or writes text that fails the secret screen drafts
+nothing for that weakness, and the reply says why. Sage does not ask the model again.
+
+When the model picked a library entry, Sage adds that entry to the report. Otherwise Sage creates
+the finding with the title above and, when your Ghostwriter defines them, the `high` severity and
+the `network` finding type. Either way, Sage then adds its own evidence:
+
+- **Description**: a paragraph headed "Observed in this engagement" that states the root cause.
+- **Impact**: a list headed "Impact demonstrated in this engagement" with each effect obtained,
+  and a short quote of each proving task's output (at most 40 lines and 3,000 characters), with
+  secrets redacted.
+- **Affected entities**: each Group Policy Object, domain, computer, principal, or account
+  involved.
+- **Finding Guidance**, which only consultants see: a "Sage provenance" list with each proof's
+  Mythic task numbers, callback, command, operator, and time, and the BloodHound facts behind the
+  root cause.
+
+Sage tags the finding `sage-weakness:` followed by its class (for example
+`sage-weakness:gpo-acl`) and leaves it incomplete. It never changes your findings library.
+
+Every value Sage adds is screened for secrets, including each value in Mythic's credential store.
+A quote that fails the screen is left out, and the reply counts the withheld items. If Sage cannot
+read the credential store, it quotes no task output at all and says so.
+
+### Running it again
+
+Sage records each finding it drafts in `sage.db`, per operation and report, so a later run in any
+channel of the same operation continues the same findings:
+
+- A weakness that already has a finding gets only what is new, such as another proof or another
+  affected entity. Sage appends to the fields and leaves your edits to their existing text alone.
+  No model call is made for it.
+- If you deleted a Sage-drafted finding from the report, Sage does not recreate it.
+- If Sage's record is gone, for example after a new `sage.db`, Sage finds its finding in the report
+  by the `sage-weakness:` tag and continues it instead of drafting a duplicate.
+
+Runs for one operation and report take turns, so two operators running the command at once do not
+draft the same weakness twice.
+
+### Reading the reply
+
+The reply is a table with one row per weakness:
+
+| Result | Meaning |
+|---|---|
+| drafted | A new finding was created in the report |
+| updated | New evidence was added to an existing finding |
+| unchanged | The finding already had everything Sage proved |
+| not recreated | A consultant deleted the finding |
+| not drafted | Sage refused the model's answer for this weakness; the detail says why |
+| failed | A Ghostwriter request or the model call failed; the detail names which, with a fixed reason |
+
+After the table come the count of withheld evidence items, any notes, and the proved rows Sage
+does not draft yet.
+
+## Ask about Ghostwriter in chat
+
+When you have the `GHOSTWRITER_API_KEY` user secret and a valid **Ghostwriter URL**, a request you
+send in conversation mode, or in supervised mode without a [goal](/guides/using-chat), can ask
+about Ghostwriter. The Supervisor hands the question to the Ghostwriter specialist, which reads
+with your token. It can:
+
+- list the projects you can see (up to 50);
+- show a project's reports and oplogs, or which project a report belongs to;
+- list a report's findings (up to 100), using the chat's **Ghostwriter Report ID** when you name
+  no report;
+- read one report finding's full text;
+- search the findings library by terms and an optional severity (up to 25 results);
+- list an oplog's entries newest first, in pages and without their output, and read one entry in
+  full.
+
+For example: "Which findings are on report 12?" or "Search the findings library for Kerberos
+delegation." Its tool cards say Ghostwriter.
+
+The specialist cannot add, edit, complete, or delete anything; if you ask for a change, it tells
+you to make it in Ghostwriter. Two operators in one channel each see only what Ghostwriter shows
+their own token. A request from an operator without the user secret is never offered the
+specialist, and auto mode, supervised requests with a goal, and the
+[Watcher](/guides/findings-watcher) never offer it.
+
+## What leaves Sage
+
+`/report ghostwriter` sends the drafted text, entity names, redacted output quotes, and the
+consultant-only provenance to Ghostwriter. The drafting model call sends class labels, entity
+names, BloodHound facts, and library titles to the chat's model provider, never task output. What
+the chat specialist reads from Ghostwriter enters model context and goes to the model provider.
+The token never enters model context, chat settings, conversation state, checkpoints, tool
+arguments, or logs. To erase drafts, delete them in Ghostwriter; an operation-memory wipe does not
+reach them. See [Security and data handling](/understand/security-and-data-handling).
+
+## Limitations
+
+- **Drafting needs an OpenAI-family provider.** With AWS Bedrock, Anthropic, or Ollama,
+  `/report ghostwriter` reports each new weakness as failed ("the configured model route cannot
+  carry the response schema") without calling the model, though it still updates findings it
+  drafted earlier. Because drafts belong to the operation and report, you can run it from another
+  channel of the same operation that uses OpenAI, LiteLLM Gateway, or Custom.
+- **Two weakness classes.** Other proved rows are listed, not drafted.
+- **One report per setting.** Drafts go into the report that **Ghostwriter Report ID** names. To
+  draft into another report, change the setting; each report keeps its own drafts.
+- **Chat is read-only, and Sage writes no oplog entries.** Sage's guarded actions run as Mythic
+  tasks, so a tool that copies Mythic activity into a Ghostwriter oplog, such as Ghostwriter's
+  [mythic_sync](https://github.com/GhostManager/mythic_sync), can log them with the rest of the
+  operation.
+- **Mythic service agents.** A Mythic service agent, such as Mythic's own Ghostwriter agent, creates
+  a callback that stands for an outside service rather than a compromised host, and Sage may treat
+  that callback as a target foothold. Install service agents in a different Mythic operation from
+  the one Sage works in. Sage's Ghostwriter features do not use that agent.
+
+## Troubleshooting
+
+| What you see | What to do |
+|---|---|
+| `GHOSTWRITER_URL must be an https address with no path` | Set the bare address, such as `https://ghostwriter.example`, without `/graphql` or any other path. |
+| `GHOSTWRITER_API_KEY is unset` | Add the user secret under **Settings**, **My Settings**, **Secrets**. It must belong to the operator who sent the request; another operator's secret does not count. |
+| `Ghostwriter did not answer the check` | The error names the request and a status or message only. A TLS or connection error usually means Sage cannot reach the server or does not trust its certificate (see [Custom TLS](/guides/custom-tls)); an HTTP 401 or 403, or an authentication message, means Ghostwriter refused the token. |
+| Report visible: `no` | Check the report number, and that your Ghostwriter account can see that report. |
+| Required operations: `missing: …` | Ghostwriter's API, as your token's role sees it, does not offer those operations. Ask your Ghostwriter administrator about the role's permissions and the server's version. |
+| `/report ghostwriter` is available only in conversation or supervised mode | Run it from a conversation or supervised channel. |
+| A new weakness failed with "the configured model route cannot carry the response schema" | Use a channel on OpenAI, LiteLLM Gateway, or Custom (see [Limitations](#limitations)). |
+| A new weakness failed with "the model route refused the request (HTTP 400)" | The gateway or model refused the strict JSON response schema. Choose a model that supports it. |
+| `no proven weakness of a drafted class` | The ledger holds no proof of the two drafted classes yet. `/state` shows what it holds. |
+| The Ghostwriter specialist never answers | Check that you, the sender, have the user secret, that **Ghostwriter URL** is valid, and that the channel has no goal (`/goal`). |
