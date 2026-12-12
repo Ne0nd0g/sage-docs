@@ -184,6 +184,38 @@ prompt file does not list `activate_skill` gets no skills, so a prompt carried o
 before skills existed leaves that agent without them; see
 [Edit an agent prompt](/configuration/edit-files-from-mythic#edit-an-agent-prompt).
 
+## Run a request with a skill
+
+To have a request handled with a skill already loaded, start the message with `/skill` and the
+skill's name:
+
+```text
+/skill report-style Draft the summary of today's findings.
+```
+
+Name the skill exactly as `/skills` lists it, or as `<label>/<name>` with its folder label, such as
+`skills/report-style`. Everything after the name is the request, and Sage handles it as if you had
+typed it alone, except that it always runs a model turn: a greeting or a question about the current
+callbacks is not answered by a shortcut. The request can start on the next line.
+
+Sage loads the skill itself before the model's first step, and the chat shows the same card an
+agent's own `activate_skill` call shows. What happens next depends on the mode:
+
+- In conversation and supervised mode, the Supervisor starts the request with the skill's
+  instructions in front of it. Supervised mode still asks for your approval of every guarded action.
+- In supervised mode with a [channel goal](/understand/authority-modes#channel-goals), and in auto
+  mode, the model that chooses each step reads the skill's instructions with every step of that
+  request.
+
+The workers the Supervisor delegates to do not inherit the skill; the Supervisor can pass on what
+matters in its assignment. Later requests do not load it again. In conversation and supervised mode,
+what was loaded stays in the chat's history, like any earlier tool result.
+
+If the name is not an available skill, Sage ends the request with a message that lists the available
+skills, and makes no model call. That includes a skill that is waiting for review or was refused, a
+name in a different case or in quotes, and a path such as `./report-style`. `/skill` with a name and no request shows its usage. Like a
+skill an agent loads itself, `/skill` adds no tool, approval, target, or scope.
+
 ## Limits
 
 Sage refuses a skill that breaks one of these limits and says why in `/skills`:
