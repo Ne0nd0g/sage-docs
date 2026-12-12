@@ -36,7 +36,9 @@ anyone, including an adversary.
   against fresh source and produces uncommitted page updates. Never move the recorded ref forward
   without actually re-verifying the pages mapped to the changed files.
 - For meaningful additions, propose the page outline (heading tree and which Sage docs/source
-  sections it draws from) before writing full prose.
+  sections it draws from) before writing full prose. Docs for a Sage line are the exception: that
+  line's plan carries the outline in its Docs section, and an accepted plan approves it, so write
+  from it without proposing it again.
 - Prefer porting the Sage repository's existing docs over recreating content from scratch. When
   porting, adapt to MDX and Mintlify components rather than pasting raw Markdown that renders
   poorly or not at all.
