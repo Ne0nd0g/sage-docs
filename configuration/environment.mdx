@@ -51,7 +51,7 @@ If you contribute to Sage from a source checkout, your local edits to this track
 |---|---|
 | `provider` | `openai` (OpenAI, the default), `litellm` (LiteLLM Gateway), `openai_compatible` (Custom (OpenAI-compatible)), `bedrock`, `anthropic`, or `ollama` |
 | `model` | Provider model identifier; for `litellm`, the gateway's model alias |
-| `API_ENDPOINT` | Base URL. Required for `litellm` (the gateway URL) and `openai_compatible`; optional for `openai`, where unset means `https://api.openai.com/v1` |
+| `API_ENDPOINT` | Base URL. Required for `litellm` (the gateway URL) and `openai_compatible`; optional for `openai`, where unset falls back as [OpenAI Responses API](/guides/models#openai-responses-api) describes, ending at `https://api.openai.com/v1` |
 | `API_KEY` | Provider API key when required; for `litellm`, the gateway key |
 | `mode` | `conversation` (default), `supervised`, or `auto` |
 | `policy_mode` | `hybrid` (default), `symbolic`, or `llm` capability selection |

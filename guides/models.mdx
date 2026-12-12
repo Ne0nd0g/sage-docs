@@ -24,7 +24,7 @@ variable names, and [Chat channel configuration](/guides/chat-config) describes 
 
 | Provider (value) | What it uses |
 |---|---|
-| **OpenAI** (`openai`, the default, also used when **Provider** is blank) | **API Key** and **API Endpoint**; a blank endpoint means `https://api.openai.com/v1` |
+| **OpenAI** (`openai`, the default, also used when **Provider** is blank) | **API Key** and **API Endpoint**; a blank endpoint falls back as [OpenAI Responses API](#openai-responses-api) describes, ending at `https://api.openai.com/v1` |
 | **LiteLLM Gateway** (`litellm`) | **API Endpoint** (required: the gateway URL), **API Key** (the gateway key), and **Model** (the gateway's model alias) |
 | **Custom (OpenAI-compatible)** (`openai_compatible`) | **API Endpoint** (required: the server's base URL) and **API Key** |
 | **AWS Bedrock** (`bedrock`) | The four AWS fields: access key ID, secret access key, session token, and region |
@@ -247,14 +247,18 @@ never carries the API key, the request, or the provider's message.
 
 ## When the provider cannot be reached or does not answer
 
-A provider that Sage cannot reach, or that accepts a request and never answers, is reported as
-that condition, not as a rejection, and Sage does not advise you to change the model. The notice
-starts "The model provider's endpoint could not be reached" or "The model provider gave no answer
-within N seconds", gives the provider, the model value and its source, and the endpoint, and says
-what to check: that the endpoint is reachable from Sage (network, VPN, or proxy), or that the
-provider is answering. A TLS or DNS failure reads as "could not be reached"; for a private
-certificate authority, see [Custom TLS certificates](/guides/custom-tls). When the failure came
-before the model answered or ran anything, the chat keeps its conversation and the notice says so.
+A provider that accepts a request and never answers is reported as that condition, not as a
+rejection, and Sage does not advise you to change the model. The notice starts "The model provider
+gave no answer within N seconds", gives the provider, the model value and its source, and the
+endpoint, and says to check that the provider is answering.
+
+With OpenAI, LiteLLM Gateway, or Custom, an endpoint Sage cannot reach is reported the same way,
+with a notice that starts "The model provider's endpoint could not be reached" and says to check
+that the endpoint is reachable from Sage (network, VPN, or proxy). A TLS or DNS failure reads as
+"could not be reached"; for a private certificate authority, see
+[Custom TLS certificates](/guides/custom-tls). With AWS Bedrock, Anthropic, or Ollama, a
+connection failure still shows the provider's own error. When the failure came before the model
+answered or ran anything, the chat keeps its conversation and the notice says so.
 
 The OpenAI, LiteLLM Gateway, and Custom clients, for chats and for the Sage Watcher, stop trying to
 connect after 10 seconds. How long an answer may take is decided only by Sage's own timeout.

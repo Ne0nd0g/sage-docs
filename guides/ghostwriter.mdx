@@ -58,7 +58,7 @@ with a table:
 | Row | What it shows |
 |---|---|
 | `GHOSTWRITER_URL`, `GHOSTWRITER_REPORT_ID` | The value Sage will use and where it came from: `ui-config` (the chat field), `user-secret`, `environment`, or `default` when unset |
-| `GHOSTWRITER_API_KEY` | `set` or `unset`; its source can only be `user-secret` |
+| `GHOSTWRITER_API_KEY` | `set (user-secret)` or `unset (unset)`: the token comes only from your user secret |
 | Ghostwriter role | The role Ghostwriter reports for your token |
 | Report visible | Whether your token can see the configured report |
 | Findings library entries | How many findings-library entries your token can see |
@@ -125,7 +125,9 @@ channel of the same operation continues the same findings:
 - A weakness that already has a finding gets only what is new, such as another proof or another
   affected entity. Sage appends to the fields and leaves your edits to their existing text alone.
   No model call is made for it.
-- If you deleted a Sage-drafted finding from the report, Sage does not recreate it.
+- If you deleted a Sage-drafted finding from the report, Sage does not recreate it while its
+  record of that finding is kept. After a new `sage.db` or an operation-memory wipe, the deleted
+  finding has no tag left to find, so the next run drafts it again.
 - If Sage's record is gone, for example after a new `sage.db`, Sage finds its finding in the report
   by the `sage-weakness:` tag and continues it instead of drafting a duplicate.
 
@@ -176,8 +178,10 @@ specialist, and auto mode, supervised requests with a goal, and the
 ## What leaves Sage
 
 `/report ghostwriter` sends the drafted text, entity names, redacted output quotes, and the
-consultant-only provenance to Ghostwriter. The drafting model call sends class labels, entity
-names, BloodHound facts, and library titles to the chat's model provider, never task output. What
+consultant-only provenance (Mythic task details and BloodHound facts) to Ghostwriter. The drafting
+model call sends class labels, entity names, BloodHound facts, the ledger effects each weakness led
+to (which can name a callback number), and the library candidates' titles, types, severities, and
+tags to the chat's model provider, never task output. What
 the chat specialist reads from Ghostwriter enters model context and goes to the model provider.
 The token never enters model context, chat settings, conversation state, checkpoints, tool
 arguments, or logs. To erase drafts, delete them in Ghostwriter; an operation-memory wipe does not

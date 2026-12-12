@@ -202,8 +202,8 @@ closing names each collection and the wording that gets a fresh card.
 **Autonomous Solve** is retired. A channel that had it on in Supervised or Autonomous mode,
 including an Autonomous channel later switched with `/mode supervised`, is migrated on its first
 request to an "each prompt is the goal" entry and keeps its behavior; Sage says so once in the chat.
-An approval card still waiting in such a channel when you upgrade is closed when Sage first starts
-and is not resent.
+An approval card still waiting in such a channel when you upgrade is closed after the upgrade,
+without running its action, and is not resent.
 
 ## Objective-led supervised runs
 
@@ -230,7 +230,7 @@ Admins listing. From tasks the request issues, Sage also needs exercised adminis
 live callback and, when BloodHound shows a trust within the forest from that domain, the domain's
 krbtgt. Until both are proved, Sage proposes the next step (a Kerberos context refresh, then the
 krbtgt DCSync) instead of closing as completed. Proof from an earlier, unrelated request is named
-but not counted.
+but not counted. A request that names its step runs as ordered, without these checks.
 
 In supervised and conversation mode, before Sage chooses a specialist for a request to reach
 privilege on or take control of a target, it reads the BloodHound graph: which domains have been collected and, for each target domain the

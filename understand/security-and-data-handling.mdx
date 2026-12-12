@@ -55,10 +55,12 @@ When this page and the repository document disagree, the repository document is 
 - [Ghostwriter](/guides/ghostwriter) is optional. `/report ghostwriter` writes drafted finding
   text, entity names (accounts, computers, Group Policy Objects, domains), and short redacted
   quotes of the proving tasks' output into the report, and puts the Mythic task and callback
-  numbers, commands, operator names, and times behind each proof in the consultant-only Finding
-  Guidance. Values in Mythic's credential store are screened out of every field. The drafting model
-  call sends weakness classes, entity names, BloodHound facts, and findings-library titles to the
-  chat's model provider, never task output. In chat, what the read-only Ghostwriter specialist
+  numbers, commands, operator names, and times behind each proof, with the BloodHound facts behind
+  its root cause, in the consultant-only Finding Guidance. Values in Mythic's credential store are
+  screened out of every field. The drafting model call sends weakness classes, entity names,
+  BloodHound facts, the ledger effects each weakness led to (which can name a callback number), and
+  the findings-library candidates' titles, types, severities, and tags to the chat's model
+  provider, never task output. In chat, what the read-only Ghostwriter specialist
   reads enters model context and goes to the model provider. Each operator's token comes only from
   their own `GHOSTWRITER_API_KEY` user secret and is never stored in chat settings, conversation
   state, checkpoints, tool arguments, or logs, so Ghostwriter's own access control applies. Erase

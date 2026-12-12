@@ -137,9 +137,10 @@ versions back on first start. See [Clean resets](/configuration/runtime-state#cl
 
 ## The provider cannot be reached or does not answer
 
-A notice that starts "The model provider's endpoint could not be reached" or "The model provider
-gave no answer within N seconds" is not a rejection: check that the endpoint is reachable from Sage
-and that the provider is answering. See
+A notice that starts "The model provider gave no answer within N seconds" or, with OpenAI,
+LiteLLM Gateway, or Custom, "The model provider's endpoint could not be reached" is not a
+rejection: check that the provider is answering and that the endpoint is reachable from Sage. With
+AWS Bedrock, Anthropic, or Ollama, a connection failure shows the provider's own error. See
 [When the provider cannot be reached](/guides/models#when-the-provider-cannot-be-reached-or-does-not-answer).
 
 ## An OpenAI chat changed API after the upgrade

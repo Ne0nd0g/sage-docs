@@ -371,8 +371,8 @@ on `dev` at `f02ed19`; the baseline does not move.
   layout; no page cites them.
 
 Sage 0.5.0 pre-release pass (2026-12-11), against Sage `feature/release-0.5.0`, the release
-preparation branch: 199 commits after `v0.4.0`, last read at tree `28f745d` (commit `1718aae`).
-`sage-land` re-signs the branch, so its commit IDs will not exist on `dev`; the tree ID identifies
+preparation branch: 200 commits after `v0.4.0`, last read at tree `90f0acc` (commit `5cf142d`).
+The branch is re-signed when it lands, so its commit IDs will not exist on `dev`; the tree ID identifies
 what was read. The recorded baseline above was not moved: the final pass runs against the tag.
 
 - Existing pages (18), verified against the branch with the completed CHANGELOG `[Unreleased]`
@@ -400,4 +400,14 @@ what was read. The recorded baseline above was not moved: the final pass runs ag
   its Mythic API client still does not verify Mythic's certificate, so the bundle matters for
   Mythic only on registered-file downloads.
 - Unchanged: `guides/coding-agent` (no change in its mapped files since `v0.4.0`).
+- Review corrections (2026-12-11): "could not be reached" applies to the OpenAI, LiteLLM Gateway and
+  Custom providers only (`operator_error.py` `provider_unanswered` matches `openai.APIConnectionError`);
+  other providers show their own error (`guides/models`, `guides/troubleshooting`, release notes). Also:
+  the blank OpenAI endpoint follows the adapter's fallback order (`openai_api.py`
+  `effective_endpoint`); a catalog step the Supervisor selects and Sage cannot bind still ends the
+  request before any card (`model.py`); a request that names its step skips the domain-control checks
+  (`foreign_route.py` `control_requirements`); the drafting model call also receives ledger effects and
+  candidates' types, severities and tags (`ghostwriter_drafts.py` `model_messages`); a deleted draft
+  is recreated after its `ghostwriter_drafts` record is gone; an Autonomous Solve card is closed after
+  the upgrade without running.
 - Left for the tag follow-up: date the release notes and move the baseline to `v0.5.0`.
