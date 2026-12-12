@@ -119,6 +119,9 @@ container environment), not in chat configuration. Each ships commented out in `
 | `SAGE_STEP_MAX_CONSECUTIVE_ERRORS` | unset (prompt value, `3` as shipped) | Consecutive failed tool calls that end a supervised step, for every specialist |
 | `SAGE_STEP_LEDGER_ATTRIBUTION_SECONDS` | `600` | Window after a Sage task during which a callback's first check-in is credited to that task in the [Engagement State Ledger](/guides/engagement-ledger#what-supervised-steps-record) |
 | `SAGE_ACP_SOCKET` | unset | Unix socket of an optional, separately deployed Codex worker for `/acp`, for example `/Mythic/.sage_acp/acp.sock`. Unset, `/acp` reports the profile as unconfigured. Experimental; see [Connect a coding agent](/guides/coding-agent) |
+| `SAGE_SKILLS_DIR` | unset (the `skills/` folder in the service directory, `/Mythic/skills`) | Comma-separated folders to read [operator skills](/guides/skills) from, instead of the default; a relative path starts at the service directory, and each folder's base name is its label in `/skills` |
+| `SAGE_SKILL_REVIEWS_FILE` | unset (`reviews.yaml` in the first skill folder) | The file of review lines that approve skills |
+| `SAGE_SKILL_TRUST_FILE` | unset (`trust.yaml` in the first skill folder) | The file of publisher keys that signed skills are checked against |
 | `SAGE_ENGAGEMENT_NETBIOS_MAP` | unset | Sage learns which FQDN each NetBIOS domain name means from the operation's own evidence. Set `off` to stop learning, or a JSON object such as `{"CORP":"corp.example.com"}` to pin names; learned pairs fill in domains the object does not name |
 
 Each specialist declares its own step limits in its prompt file's `step_bounds:` header (see

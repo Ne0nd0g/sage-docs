@@ -97,6 +97,7 @@ scopes, including read scopes for read-only tools; see
 | `get_all_uploaded_files` | List all files uploaded to Mythic | Read-only | None |
 | `upload_file_by_file_uuid` | Upload a Mythic-stored file to a callback through the agent's upload command | Guarded | `task.write` |
 | `list_staged_tools` | List the binaries in the drop zone, or every variant of one tool: type, architecture, matching TTPs, and Mythic presence | Read-only | None |
+| `activate_skill` | Load one [operator skill](/guides/skills)'s instructions, or one of its reference files, by name. Offered to the Supervisor, the Generalist, and Mythic_Operator only when a skill is available; it reads the copy Sage verified when the chat started and runs nothing | Read-only | None |
 | `ensure_tool_uploaded` | Ensure a tool binary is in Mythic's file store, uploading it from the drop zone if missing | Staging | `file.write` |
 | `download_tool` | Fetch a tool binary from its pinned, sha256-verified TTP source into the drop zone | Guarded | None (local only) |
 | `read_credentials` | Read the operation's Mythic credential store (can expose raw secrets) | Read-only | None |

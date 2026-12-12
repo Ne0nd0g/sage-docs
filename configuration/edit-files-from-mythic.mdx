@@ -1,6 +1,6 @@
 ---
 title: "Edit Sage's files from Mythic"
-description: "Change Sage's agent prompts, TTP library, tool drop zone, and .env from the Mythic web UI's container file browser, and when each change takes effect."
+description: "Change Sage's agent prompts, TTP library, skills, tool drop zone, and .env from the Mythic web UI's container file browser, and when each change takes effect."
 ---
 
 Sage keeps the parts you are meant to change as plain files in its service directory: a Markdown
@@ -21,8 +21,8 @@ The same directory has three names, depending on where you look:
 | Inside the Sage container | `/Mythic/` |
 | Mythic's container file browser | The top folder, labeled **root** |
 
-The file browser starts inside the service directory, so `.env`, `prompts/`, `ttps/`, and `tools/`
-are listed in its top folder. You never open `InstalledServices` or `Payload_Type` there: those
+The file browser starts inside the service directory, so `.env`, `prompts/`, `ttps/`, `skills/`, and
+`tools/` are listed in its top folder. You never open `InstalledServices` or `Payload_Type` there: those
 names exist only on the host and in the repository. On this page, a path that does not start with
 `InstalledServices/` is relative to that top folder.
 
@@ -35,6 +35,7 @@ what the container reads, and the file browser is how you reach the files.
 |---|---|---|
 | `prompts/<agent>.md` | One system prompt per agent | The next new chat |
 | `ttps/*.md` | The TTP library the agents plan from | The next time an agent looks up a TTP |
+| `skills/` | Your [operator skills](/guides/skills), `reviews.yaml`, and `trust.yaml` | The next new chat |
 | `tools/` | Tool binaries you supply | The next `list_staged_tools` call or `/tools staged` |
 | `.env` | Settings shared by every chat in the container | After you restart the Sage container |
 | `container/codex/.env` | Settings for the optional, experimental [coding-agent worker](/guides/coding-agent) | After you recreate the worker on the host |
@@ -56,7 +57,7 @@ what the container reads, and the file browser is how you reach the files.
   <Step title="Open the container's files">
     Select **View Files**, the paperclip icon on the `sage` row. A dialog titled
     **sage's Current Files** opens with its **Container Files** list at **root**, Sage's service
-    directory, which holds `.env` and the `prompts/`, `ttps/`, and `tools/` folders. Select a
+    directory, which holds `.env` and the `prompts/`, `ttps/`, `skills/`, and `tools/` folders. Select a
     folder to open it, and select **Parent folder** (the up-arrow button) to go back up.
 
     <Frame caption="The Container Files list at root. .env sits at the top level, and each file has Remove file, Download file, and Edit file buttons.">
@@ -159,6 +160,10 @@ Adding a name the code does not already give that agent has no effect beyond a w
 log. MCP_Manager is the exception: tools from connected MCP servers are always available to it,
 and its list governs only Sage's built-in tools.
 
+`supervisor.md`, `generalist.md`, and `mythic_operator.md` list `activate_skill`, the tool that loads
+an [operator skill](/guides/skills). Removing it from a file takes skills away from that agent. If you
+keep one of these files from a release before skills, add `activate_skill` to its `tools` list.
+
 ## Edit the TTP library
 
 `ttps/` holds over two hundred Markdown cards, each a YAML header followed by a body of tradecraft
@@ -174,6 +179,15 @@ not affect the rest of the library.
 
 Leave `ttps/contracts/` alone. Its JSON files are enforcement data built from inspecting each tool
 binary, never shown to the model, and are not meant to be written by hand.
+
+## Edit skills
+
+`skills/` holds your [operator skills](/guides/skills), one folder per skill, with `reviews.yaml`
+and `trust.yaml` beside them. You can edit or upload files in a skill folder that already exists,
+and in `skills/` itself. The file browser cannot add a new skill, because it cannot create a
+folder: copy a new skill's folder into `InstalledServices/sage/skills/` on the Mythic host. Any
+change to a skill's files changes its digest, so the skill waits for a new approval; `/skills`
+prints the line to add to `reviews.yaml`. A change applies to the next new chat.
 
 ## Add a tool binary
 
@@ -212,8 +226,8 @@ hold Sage's runtime state; to start clean, archive them as described in
 [Clean resets](/configuration/runtime-state#clean-resets).
 
 A reinstall (`mythic-cli install` over an existing Sage) deletes `InstalledServices/sage/` and
-copies a fresh one in its place, so it discards your edited prompts, TTP cards, `.env`, and tool
-binaries along with the runtime state. Download the files you changed before you reinstall. After
+copies a fresh one in its place, so it discards your edited prompts, TTP cards, skills,
+`reviews.yaml`, `trust.yaml`, `.env`, and tool binaries along with the runtime state. Download the files you changed before you reinstall. After
 the reinstall, compare each saved prompt with the new release's file rather than copying it over:
 because the `tools` list narrows the agent's tool set, a prompt carried over from an older release
 can take away tools the new release added.

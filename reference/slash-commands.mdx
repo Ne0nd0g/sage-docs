@@ -24,6 +24,7 @@ noted).
 | `/model <name>` | Change the chat's **Model** setting in Mythic as the operator who sent the command; the conversation continues with the new model, and every other setting is kept. Mythic lets only the channel's creator, an operation lead, or an admin change it, whoever owns the channel's API token. See [Choose and change a model](/guides/models) |
 | `/list` | List active Sage chat sessions |
 | `/tools` | List Sage's public Mythic tool functions, descriptions, and access requirements: a deterministic inventory, no model call |
+| `/skills` | Show the [operator skills](/guides/skills) a new chat would load: each skill's folder label, digest, provenance, and review, why a skill was not loaded, and the exact `reviews.yaml` line that approves one waiting for review. It never shows a skill's text, and makes no model call |
 | `/tools staged` | List the binaries in Sage's [tool drop zone](/reference/tools-and-capabilities#tool-drop-zone): sha256, type, architecture, matching TTPs, and whether Mythic already holds them |
 | `/report [identity]` | Show retained identity/membership observations shared across assisted chats in this operation engagement, unknown access prerequisites, and next checks: one bounded check, no new task |
 | `/report ghostwriter` | Draft one finding in the configured Ghostwriter report for each weakness this operation's engagement ledger proves. Two weakness classes are drafted so far; other proved rows are listed as proved, not drafted. Needs the **Ghostwriter URL** and **Ghostwriter Report ID** settings and your own `GHOSTWRITER_API_KEY` user secret, and drafting a new finding needs the OpenAI, LiteLLM Gateway, or Custom provider. See [Ghostwriter](/guides/ghostwriter) |
@@ -62,5 +63,7 @@ Available with the separate `Sage Watcher` model; see the
 - `/report`, including `/report ghostwriter`, is available only in conversation and supervised
   mode.
 - `/acp` never builds or calls a Sage model, and the `Sage Watcher` model does not offer it.
+- `/skills` reads the skill folders as a new chat would. A chat already running keeps the skills it
+  started with, and `/skills` says when they differ from what it shows.
 - `/tools` and simple questions such as *"list your tools"* use the same deterministic inventory
   without a model call. Before a session is initialized, live token availability is unverified.

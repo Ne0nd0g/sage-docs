@@ -26,6 +26,11 @@ When this page and the repository document disagree, the repository document is 
 
 - Do not put secrets in scripts, skills, logs, or public artifacts. `read_credentials` can place
   raw secrets in model context and traces; use it deliberately.
+- [Operator skills](/guides/skills) are knowledge only: Sage never runs a skill's scripts, and a
+  skill grants no tool, approval, target, or scope. When an agent loads a skill, its text goes to
+  your model provider and into Phoenix's traces like any other prompt text, so keep secrets and
+  engagement data out of skills. A skill reaches a model only after you approve its exact files
+  in `reviews.yaml`, or a key you list as `official` signs it.
 - Retained identity and membership observations are shared across assisted chats in the same
   Mythic operation, identified by its operation UUID, and persist across Sage restarts. `/report` shows what has been
   retained; a reported identity or host membership does not prove current authentication or access.

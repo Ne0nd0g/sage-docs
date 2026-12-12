@@ -1,0 +1,215 @@
+---
+title: "Operator skills"
+description: "Give Sage's agents your team's own reference knowledge as Agent Skills packages, approve each package by its exact digest, and see what a skill can and cannot do."
+---
+
+A skill is a folder of reference knowledge you add to Sage for your deployment: how your team
+writes findings, how a client's environment is laid out, which tools a rule of engagement
+forbids. Sage reads skills in the [Agent Skills](https://agentskills.io/specification) format. The
+Supervisor, the Generalist, and Mythic_Operator see each approved skill's name and description,
+and load a skill's instructions only when they decide the request needs it.
+
+A skill is knowledge only. Sage never runs anything in a skill, and nothing in one grants a tool,
+an approval, a target, or a scope: conversation mode stays observational, and supervised mode still
+asks for your approval before every guarded action. A skill reaches a model only after you approve
+its exact files.
+
+## Write a skill
+
+A skill is a folder whose name is the skill's name, holding a `SKILL.md` file. `SKILL.md` starts
+with a YAML header that sets `name` and `description`, followed by the instructions in Markdown:
+
+```markdown
+---
+name: report-style
+description: How this team words findings in reports. Use when drafting, reviewing or summarizing a finding.
+---
+# Report style
+
+Write each finding's title as the weakness, not the attack: "Kerberoastable service account with a weak
+password", not "Kerberoasting".
+
+Describe the root cause first, then the impact, then the evidence. Cite every Mythic task the evidence
+comes from by its task number.
+
+Rate severity with the table in `references/severity.md`.
+```
+
+The agents decide whether to load a skill from its description alone, so say in it what the skill
+covers and when to use it. The rules Sage applies to the header:
+
+- `name` is 1 to 64 lowercase letters, digits, and single hyphens, and must equal the folder name.
+- `description` is required, at most 1,024 characters. Quote it if it contains `: `, or the
+  header is not valid YAML.
+- `license`, `compatibility`, `metadata`, and `allowed-tools` are accepted. `allowed-tools` grants
+  nothing in Sage.
+
+Put longer material in a `references/` folder inside the skill. An agent that has loaded the skill
+can load one reference file at a time by its path. A skill may also carry `assets/` and `scripts/`
+folders, as the format allows. Sage counts every file in the digest you approve, but never sends
+assets or scripts to a model and never runs a script.
+
+## Add a skill to Sage
+
+Sage reads skills from the `skills/` folder of its service directory: `InstalledServices/sage/skills/`
+on the Mythic host, and `/Mythic/skills` inside the container. A new Sage install ships this folder
+with only a `README.md` in it.
+
+```text
+skills/
+├── README.md          shipped with Sage
+├── reviews.yaml       your approvals
+├── trust.yaml         optional: publisher keys
+├── report-style/
+│   ├── SKILL.md
+│   └── references/
+│       └── severity.md
+└── report-style.sig   optional: a signature
+```
+
+Copy the skill's folder into `InstalledServices/sage/skills/` on the Mythic host. Mythic's
+[container file browser](/configuration/edit-files-from-mythic) cannot add a skill: it has no
+control for creating a folder, and an upload goes into the folder you have open. Once a skill's
+folder exists, you can edit or upload its files, `reviews.yaml`, and `trust.yaml` there.
+
+These steps assume Mythic's default bind mount. With Mythic's `sage_use_volume` option set to
+`true`, the host directory is not what the container reads, and adding skills that way has not
+been tested.
+
+Sage reads the skill folders each time a chat starts, so a new skill needs no restart. A chat that
+is already running keeps the skills it started with, even when its agents are rebuilt; start a new
+chat to pick up a change. A chat that Sage restores after a restart reads the folders again.
+
+## Approve a skill
+
+A skill you add is held until you approve it, unless a key you trust as `official` signed it
+([Sign skills](#sign-skills)). Type `/skills` in a Sage chat to see what a new chat
+would load. The command makes no model call:
+
+```markdown
+| Source | Skill | Digest | Provenance | Review | Status |
+| --- | --- | --- | --- | --- | --- |
+| `skills` | `report-style` | `sha256:5cf4ca15a4cd` | unverified | required | waiting for review |
+```
+
+For each skill waiting for review, `/skills` also prints the exact line that approves it:
+
+```yaml
+reviews:
+  - {source: skills, name: report-style, digest: "sha256:5cf4ca15a4cd46677f66c5afc9bf875e76466c2a1c06e122896e3d89df903545", provenance: unverified, key: "", decision: approved}
+```
+
+<Steps>
+  <Step title="Read every file in the skill">
+    The digest covers every file in the skill's folder: `SKILL.md`, its references, and any assets
+    or scripts. Read them all before you approve, as you would review code. A skill's text goes to
+    your model provider and into the agents' context, so a hostile skill can try to steer an agent.
+    Sage's approval cards and mode limits still apply to whatever the agent does next.
+  </Step>
+  <Step title="Add the line to reviews.yaml">
+    Add the line under `reviews:` in `skills/reviews.yaml`, creating the file if it does not exist.
+  </Step>
+  <Step title="Start a new chat">
+    Run `/skills` again: the skill's status reads `available`, and new chats offer it to the agents.
+  </Step>
+</Steps>
+
+The line names the skill's folder label, name, digest, provenance, and signing key. Changing any
+byte of any file in the skill changes its digest, so the old line no longer matches and the skill
+waits for review again. The same applies when a signature changes the skill's provenance or key.
+
+`/skills` also says why a folder was not loaded, such as a `name` that does not match the folder
+or a skill that is too large. It also counts the TTP cards and Mythic agent files built into Sage;
+Sage's own tools serve those, and they are not loaded as skills.
+
+## Sign skills
+
+Signing is optional. A signature proves who published a skill's exact files; it does not make
+them safe. Each skill has one provenance:
+
+| Provenance | What it means | Reaches a model |
+|---|---|---|
+| `official` | Signed by a key that `trust.yaml` lists with the role `official` | Without a review line |
+| `community` | Signed by a key that `trust.yaml` lists with the role `community` | After you approve it in `reviews.yaml` |
+| `unverified` | Unsigned, or signed by a key that `trust.yaml` does not list or marks revoked | After you approve it in `reviews.yaml` |
+| `tampered` | Signed by a listed key, but the signature does not match the files; or `trust.yaml` requires a signature by a named key and it is missing or by another key | Never |
+
+Signatures are Ed25519, in a `<name>.sig` file beside the skill's folder. `trust.yaml` holds
+public keys only:
+
+```yaml
+keys:
+  - {id: team, role: community, public_key: "<the public-key command's output>", revoked: false}
+require_signature:
+  report-style: team
+```
+
+`require_signature` is optional: with it, `report-style` is `tampered` unless the key `team` signs
+it, which stops anyone from replacing a signed skill with an unsigned one. Give the `official` role
+only to a key whose every signature you would accept without reading the files.
+
+The Sage repository includes an offline command, `skills/sage-skill-packages/scripts/skill_package.py`,
+that uses Sage's own loader, so its digest and verdict match what `/skills` shows. Run it from a
+checkout of the Sage repository with Sage's Python dependencies installed:
+
+```bash
+openssl genpkey -algorithm ed25519 -out publisher.pem
+python skills/sage-skill-packages/scripts/skill_package.py public-key --key-file publisher.pem
+python skills/sage-skill-packages/scripts/skill_package.py sign report-style --key-file publisher.pem --key-id team
+python skills/sage-skill-packages/scripts/skill_package.py verify report-style --trust trust.yaml --reviews reviews.yaml
+```
+
+`sign` writes `report-style.sig` beside the folder, and `inspect` prints the digest and the
+inventory of files a signature covers. Keep the private key outside Sage.
+
+## What the agents see
+
+When at least one skill is available, the Supervisor, the Generalist, and Mythic_Operator each get
+one read-only tool, `activate_skill`, in every mode. Its description lists each available skill's
+name, folder label, and description, and nothing else. When an agent calls it with a skill's name,
+it returns the skill's instructions, framed as reference knowledge that changes no tool, approval,
+scope, or authority. The tool's card in the chat shows the skill, its folder label, digest,
+provenance, and review, never its text.
+
+Text longer than 12,000 characters comes back one page at a time, and the agent asks for the next
+page. A text file under `references/` comes back when the agent names its path. An agent whose
+prompt file does not list `activate_skill` gets no skills, so a prompt carried over from a release
+before skills existed leaves that agent without them; see
+[Edit an agent prompt](/configuration/edit-files-from-mythic#edit-an-agent-prompt).
+
+## Limits
+
+Sage refuses a skill that breaks one of these limits and says why in `/skills`:
+
+| Limit | Value |
+|---|---|
+| Skills per folder | 64 |
+| Files per skill | 256 |
+| Size of one skill | 8 MiB |
+| Size of all skills together | 64 MiB |
+| `SKILL.md` | 256 KiB, with instructions of at most 48,000 characters |
+| A file under `references/` that an agent can load | 256 KiB of UTF-8 text |
+
+A skill folder may hold only regular files and folders; a symbolic link refuses the whole skill.
+Two skills with the same name in two folders are both refused. Sage skips folders whose names
+start with `.` or `_`. The list in
+`activate_skill`'s description holds at most 12,000 characters; a skill that does not fit is shown
+in `/skills` as not listed.
+
+## Use other skill folders
+
+To read skills from somewhere else, set `SAGE_SKILLS_DIR` in Sage's `.env` to one folder or a
+comma-separated list. It replaces the default `skills/` folder rather than adding to it. A relative
+path starts at the service directory (`/Mythic` in the container). Each folder's base name is its
+label in `/skills` and in review lines, so two folders cannot share a base name.
+
+`reviews.yaml` and `trust.yaml` are read from the first folder unless `SAGE_SKILL_REVIEWS_FILE` or
+`SAGE_SKILL_TRUST_FILE` names another file. Sage reads `.env` at startup, so restart the Sage
+container after you change these settings; see
+[Container-wide settings](/configuration/environment#container-wide-settings).
+
+## Keep your skills
+
+A reinstall (`mythic-cli install` over an existing Sage) replaces the whole service directory,
+`skills/` included. Download your skills, `reviews.yaml`, and `trust.yaml` before you reinstall,
+and copy them back afterwards. The digests do not change, so your review lines still match.
