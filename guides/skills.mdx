@@ -76,9 +76,12 @@ These steps assume Mythic's default bind mount. With Mythic's `sage_use_volume` 
 `true`, the host directory is not what the container reads, and adding skills that way has not
 been tested.
 
-Sage reads the skill folders each time a chat starts, so a new skill needs no restart. A chat that
-is already running keeps the skills it started with, even when you change its mode, model, or
-provider settings; start a new chat to pick up a change. A chat that Sage restores after a restart reads the folders again.
+Sage reads the skill folders each time a chat starts a session, so a new skill needs no restart. A
+running chat keeps the skills it started with when you change its model, its OpenAI route, or its
+reasoning effort, or switch it with `/mode`. Changing any other chat setting, such as the provider,
+endpoint, API key, or **Mode**, starts a new session, which reads the folders again; see
+[Chat channel configuration](/guides/chat-config). So does a new chat, and a chat that Sage restores after a
+restart.
 
 ## Approve a skill
 
