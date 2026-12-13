@@ -195,8 +195,8 @@ skill's name:
 
 Name the skill exactly as `/skills` lists it, or as `<label>/<name>` with its folder label, such as
 `skills/report-style`. Everything after the name is the request, and Sage handles it as if you had
-typed it alone, except that it always runs a model turn: a greeting or a question about the current
-callbacks is not answered by a shortcut. The request can start on the next line.
+typed it alone, except that it is never answered by a shortcut: a greeting or a question about the
+current callbacks still reaches the model. The request can start on the next line.
 
 Sage loads the skill itself before the model's first step, and the chat shows the same card an
 agent's own `activate_skill` call shows. What happens next depends on the mode:
