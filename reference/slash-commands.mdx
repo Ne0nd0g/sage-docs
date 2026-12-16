@@ -75,5 +75,5 @@ Available with the separate `Sage Watcher` model; see the
 - `/tools` and simple questions such as *"list your tools"* use the same deterministic inventory
   without a model call. Before a session is initialized, live token availability is unverified.
 - `/callback-root` is available in every mode and makes no model call. Showing the context needs no
-  particular role; setting or clearing a label is checked against Mythic's chat permissions (the
-  lock owner in a locked chat, otherwise an operator or lead of the operation, or a Mythic admin).
+  particular role. In a locked chat Mythic lets only the lock owner post, so only they can set or clear
+  a label; in an unlocked chat Sage lets an operator or lead of the operation, or a Mythic admin, do so.

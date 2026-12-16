@@ -12,8 +12,9 @@ any other foothold; Sage never connects to the node or the cluster itself.
 
 ## Identify the current root and mounts
 
-Sage reads a callback's layout from a task that prints the container's mount table, for example a
-`cat /proc/self/mountinfo` task on the callback. It records the layout against the exact Mythic task
+Sage reads a callback's layout from a task that prints the container's mount table,
+`/proc/self/mountinfo`. On Poseidon that is `run /bin/cat /proc/self/mountinfo`: Poseidon's own `cat`
+returns nothing for files under `/proc`. It records the layout against the exact Mythic task
 that produced it, and only from a task that completed on the current operation and that callback. An
 older task never overwrites a newer layout, and output from another task, operation, or callback is
 not admitted.
@@ -25,21 +26,28 @@ paths is unknown until a task shows the layout.
 
 Sage treats a mounted filesystem's root as reachable but of unconfirmed identity. A mount table
 shows where a filesystem is mounted, not whose filesystem it is, so a mount at `/host` reads as
-"host identity unconfirmed" until a task reads something under it that shows another system, or an
-operator labels it (see [When the layout is unknown](#when-the-layout-is-unknown)).
+"host identity unconfirmed". Only an operator's label changes that (see
+[When the layout is unknown](#when-the-layout-is-unknown)). Sage does not confirm a host from later
+reads under the mount; a task's output that shows another system is evidence for you to weigh, and
+the label is how you record your conclusion.
 
 ## Read a mounted host tree
 
 Once a callback's layout is known, Sage labels the paths in a proposed task and on its approval
 card. The card names each path the task carries as one of:
 
-- **a mounted tree**, with the Mythic task that revealed the mount (for example `/host/etc/hostname`
-  under the `/host` mount);
-- **the container's own root** (for example `/etc/hostname`, or `/host/../etc/hostname`, which
+- **a mounted filesystem root**, with its device and the Mythic task that revealed the mount (for
+  example `/host/etc/os-release` under the `/host` mount);
+- **a bind mount** of a single file or directory, with the node path and device it comes from. A
+  Kubernetes or Docker container binds `/etc/hostname`, `/etc/hosts` and `/etc/resolv.conf` this
+  way, and ConfigMap and Secret volumes too, so those paths are labelled bind mounts from the node's
+  disk, not the container's own root and not the host root;
+- **the container's own root** (for example `/etc/os-release`, or `/host/../etc/os-release`, which
   climbs back out of the mount);
 - **unclassified**, for a value Sage cannot read as a single path, such as a shell command line.
 
-A path that leaves the mount through `..` is the container's own file, not the host's. The label is
+A path that leaves the mount through `..` is resolved without it, so `/host/../etc/os-release` is
+the container's own file, not the host's. The label is
 context for your decision; it does not change the task's bytes, add a check, or refuse anything. On
 every Supervisor and Mythic Operator turn, the same per-callback layout appears in the model's
 context, so answers and proposals name the root each path belongs to.
@@ -66,9 +74,10 @@ is token theft rather than use of the pod's own identity.
 
 ## When the layout is unknown
 
-Until a Mythic task reads a callback's mount table, Sage marks the root of that callback's paths as
-unknown rather than assuming a bare host. It says so in the model's context and does not claim a path
-is the host's.
+Until a Mythic task reads a callback's mount table, Sage has no filesystem context for that callback
+and does not assume a bare host. Its cards carry no path-scope lines, and when no callback in the
+operation has context the model's view is unchanged. When other callbacks do have context, the view
+also says that a callback it does not list has an unknown root.
 
 When you know the engagement's layout, tell Sage which mount is a callback's host root:
 
@@ -82,10 +91,10 @@ evidence and not authority: it never becomes a ledger row, and the mounts Mythic
 keep their own task numbers. `/callback-root 3 clear` removes the label and leaves the observed
 mounts untouched.
 
-Who may set or clear a label follows Mythic's own chat permissions. In a locked chat only the
-operator who locked it may post, so only they can label. In an unlocked chat an operator or lead of
-the operation, or a Mythic admin, may; a spectator cannot, and a request that carries no operator is
-refused.
+Who may set or clear a label: in a locked chat, Mythic lets only the operator who locked it post, so
+only they can label. In an unlocked chat, Sage checks the requesting operator's role in the
+operation: an operator or lead, or a Mythic admin, may; a spectator cannot, and a request that carries
+no operator is refused. Showing the context needs no role.
 
 <Callout type="info">
   A mount proves you can reach a filesystem, not that you can write it or run code on the node, and
