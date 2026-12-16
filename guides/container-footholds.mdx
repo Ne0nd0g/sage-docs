@@ -40,8 +40,10 @@ card. The card names each path the task carries as one of:
   example `/host/etc/os-release` under the `/host` mount);
 - **a bind mount** of a single file or directory, with the node path and device it comes from. A
   Kubernetes or Docker container binds `/etc/hostname`, `/etc/hosts` and `/etc/resolv.conf` this
-  way, and ConfigMap and Secret volumes too, so those paths are labelled bind mounts from the node's
-  disk, not the container's own root and not the host root;
+  way, and ConfigMap volumes too, so those paths are labelled bind mounts from the node's disk, not
+  the container's own root and not the host root. Secret and service-account token volumes are
+  memory-backed (`tmpfs`), which Sage does not list as a filesystem, so their paths read as the
+  container's own root;
 - **the container's own root** (for example `/etc/os-release`, or `/host/../etc/os-release`, which
   climbs back out of the mount);
 - **unclassified**, for a value Sage cannot read as a single path, such as a shell command line.
@@ -74,8 +76,8 @@ is token theft rather than use of the pod's own identity.
 
 ## When the layout is unknown
 
-Until a Mythic task reads a callback's mount table, Sage has no filesystem context for that callback
-and does not assume a bare host. Its cards carry no path-scope lines, and when no callback in the
+Until a Mythic task reads a callback's mount table or you label it, Sage has no filesystem context
+for that callback and does not assume a bare host. Its cards carry no path-scope lines, and when no callback in the
 operation has context the model's view is unchanged. When other callbacks do have context, the view
 also says that a callback it does not list has an unknown root.
 
@@ -88,7 +90,9 @@ When you know the engagement's layout, tell Sage which mount is a callback's hos
 This records your statement that `/host` on callback 3 is the host root. Sage then shows that mount
 as the host root in the model's context and on cards, attributed to you. The label is context, not
 evidence and not authority: it never becomes a ledger row, and the mounts Mythic task output showed
-keep their own task numbers. `/callback-root 3 clear` removes the label and leaves the observed
+keep their own task numbers. On a callback no task has read a mount table for, the label is the
+only context: cards show paths under the labelled mount as the host root per your label and every
+other path's root as unknown. `/callback-root 3 clear` removes the label and leaves the observed
 mounts untouched.
 
 Who may set or clear a label: in a locked chat, Mythic lets only the operator who locked it post, so
