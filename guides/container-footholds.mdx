@@ -1,0 +1,94 @@
+---
+title: "Container footholds"
+description: "How Sage keeps a container callback's own paths separate from a mounted host filesystem, labels path scope on tasks and cards, and shows an unknown layout."
+---
+
+A callback inside a Linux container often sees a second filesystem mounted under a path such as
+`/host`, so `/etc/passwd` reads the container's own file while `/host/etc/passwd` reads the node's.
+Sage keeps the two apart: it learns a callback's layout from the output of Mythic tasks run on that
+callback, shows which filesystem each path belongs to on every model turn, and labels the paths in a
+proposed task and its approval card. Every read and action is a Mythic task on the callback, as on
+any other foothold; Sage never connects to the node or the cluster itself.
+
+## Identify the current root and mounts
+
+Sage reads a callback's layout from a task that prints the container's mount table, for example a
+`cat /proc/self/mountinfo` task on the callback. It records the layout against the exact Mythic task
+that produced it, and only from a task that completed on the current operation and that callback. An
+older task never overwrites a newer layout, and output from another task, operation, or callback is
+not admitted.
+
+`/callback-root` shows what Sage has learned for each callback in the operation: which Mythic task
+read the mount table, the mounted filesystem roots it found (such as `/host`), and any operator
+label. A callback with no observed mount table and no label is not listed, because the root of its
+paths is unknown until a task shows the layout.
+
+Sage treats a mounted filesystem's root as reachable but of unconfirmed identity. A mount table
+shows where a filesystem is mounted, not whose filesystem it is, so a mount at `/host` reads as
+"host identity unconfirmed" until a task reads something under it that shows another system, or an
+operator labels it (see [When the layout is unknown](#when-the-layout-is-unknown)).
+
+## Read a mounted host tree
+
+Once a callback's layout is known, Sage labels the paths in a proposed task and on its approval
+card. The card names each path the task carries as one of:
+
+- **a mounted tree**, with the Mythic task that revealed the mount (for example `/host/etc/hostname`
+  under the `/host` mount);
+- **the container's own root** (for example `/etc/hostname`, or `/host/../etc/hostname`, which
+  climbs back out of the mount);
+- **unclassified**, for a value Sage cannot read as a single path, such as a shell command line.
+
+A path that leaves the mount through `..` is the container's own file, not the host's. The label is
+context for your decision; it does not change the task's bytes, add a check, or refuse anything. On
+every Supervisor and Mythic Operator turn, the same per-callback layout appears in the model's
+context, so answers and proposals name the root each path belongs to.
+
+When the mount table shows a Kubernetes pod, Sage also attaches a short reference to the turn
+pointing at the pod's service-account token and the API server. Its tradecraft library holds
+payload-agnostic references for container footholds, for reaching a node filesystem mounted into a
+container, and for a pod service account; the Mythic Operator reaches them with `get_ttp_guidance`.
+
+## Use a pod service account
+
+A pod normally mounts a projected service-account token at
+`/var/run/secrets/kubernetes.io/serviceaccount/token`, with the namespace and cluster CA beside it.
+That token authenticates to the cluster API server (at `$KUBERNETES_SERVICE_HOST` and
+`$KUBERNETES_SERVICE_PORT`, read with a task) as the pod's service account, limited by the cluster's
+role bindings.
+
+Reading the token is a task on the callback, and every API request is another task on the callback,
+attributed to the service account in the cluster's audit log. Having the token is not having cluster
+admin: what it can read or change is whatever its role bindings allow, often nothing beyond its own
+namespace. Nothing counts as read until a task's output shows it. If the pod can also see the node
+root through a mount, other pods' tokens may be reachable under the node's kubelet directory, which
+is token theft rather than use of the pod's own identity.
+
+## When the layout is unknown
+
+Until a Mythic task reads a callback's mount table, Sage marks the root of that callback's paths as
+unknown rather than assuming a bare host. It says so in the model's context and does not claim a path
+is the host's.
+
+When you know the engagement's layout, tell Sage which mount is a callback's host root:
+
+```text
+/callback-root 3 /host
+```
+
+This records your statement that `/host` on callback 3 is the host root. Sage then shows that mount
+as the host root in the model's context and on cards, attributed to you. The label is context, not
+evidence and not authority: it never becomes a ledger row, and the mounts Mythic task output showed
+keep their own task numbers. `/callback-root 3 clear` removes the label and leaves the observed
+mounts untouched.
+
+Who may set or clear a label follows Mythic's own chat permissions. In a locked chat only the
+operator who locked it may post, so only they can label. In an unlocked chat an operator or lead of
+the operation, or a Mythic admin, may; a spectator cannot, and a request that carries no operator is
+refused.
+
+<Callout type="info">
+  A mount proves you can reach a filesystem, not that you can write it or run code on the node, and
+  not that anyone approved acting on the host. A read-only mount lets you read the node but not write
+  it. Escaping to the host is a separate, approval-gated step.
+</Callout>

@@ -147,6 +147,12 @@ independent of your Max Steps setting.
   [Ghostwriter](/guides/ghostwriter).
 - `/goal` shows the channel's goal, where it came from, and whether Sage can recognize when it is
   met.
+- `/callback-root` shows each callback's filesystem context: the Mythic task that read its mount
+  table, the mounted filesystem roots it found, and any operator label. On a container callback that
+  also sees a host filesystem under a mount such as `/host`, this is how Sage keeps the container's
+  own paths and the mounted host paths apart. `/callback-root <callback> <mount point>` records that
+  a mount is that callback's host root, and `/callback-root <callback> clear` removes the label. See
+  [Container footholds](/guides/container-footholds).
 
 In supervised mode, Sage also checks the Supervisor's closing against the steps it recorded for the
 request:

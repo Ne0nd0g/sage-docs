@@ -22,6 +22,9 @@ noted).
 | `/goal clear` | Remove the goal; supervised requests then stop when their requested actions finish |
 | `/model` | Show this chat's model and where its value comes from |
 | `/model <name>` | Change the chat's **Model** setting in Mythic as the operator who sent the command; the conversation continues with the new model, and every other setting is kept. Mythic lets only the channel's creator, an operation lead, or an admin change it, whoever owns the channel's API token. See [Choose and change a model](/guides/models) |
+| `/callback-root` | Show each callback's filesystem context: the Mythic task that read its mount table, the mounted filesystem roots found, and any operator label; see [Container footholds](/guides/container-footholds) |
+| `/callback-root <callback> <mount point>` | Record that a mount (such as `/host`) is that callback's host root, so Sage shows it as the host root in the model's context and on cards. Context, not evidence or authority: it never becomes a ledger row. In a locked chat only its owner may set it; otherwise an operator or lead of the operation, or a Mythic admin, may |
+| `/callback-root <callback> clear` | Remove the operator label, leaving the observed mounts untouched |
 | `/list` | List active Sage chat sessions |
 | `/tools` | List Sage's public Mythic tool functions, descriptions, and access requirements: a deterministic inventory, no model call |
 | `/skills` | Show the [operator skills](/guides/skills) a new chat would load: each skill's folder label, digest, provenance, and review, why a skill was not loaded, and the exact `reviews.yaml` line that approves one waiting for review. It never shows a skill's text, and makes no model call |
@@ -71,3 +74,6 @@ Available with the separate `Sage Watcher` model; see the
   its usage.
 - `/tools` and simple questions such as *"list your tools"* use the same deterministic inventory
   without a model call. Before a session is initialized, live token availability is unverified.
+- `/callback-root` is available in every mode and makes no model call. Showing the context needs no
+  particular role; setting or clearing a label is checked against Mythic's chat permissions (the
+  lock owner in a locked chat, otherwise an operator or lead of the operation, or a Mythic admin).
