@@ -54,6 +54,40 @@ context for your decision; it does not change the task's bytes, add a check, or 
 every Supervisor and Mythic Operator turn, the same per-callback layout appears in the model's
 context, so answers and proposals name the root each path belongs to.
 
+### Compare a path with its mounted counterpart
+
+One disk can appear twice in a pod: whole, under the mount that shows its own root (such as
+`/host`), and in part, through bind mounts the kubelet makes from directories on that disk. A
+ConfigMap volume is such a bind, of the pod's volume directory under
+`/var/lib/kubelet/pods/<pod uid>/volumes/kubernetes.io~configmap/`. The mount table records this in
+each mount's root field, the directory of the filesystem the mount shows. So `/etc/fixture/marker`
+on a ConfigMap bind at `/etc/fixture` and `/host/etc/fixture/marker` sit on the same device and are
+still different files.
+
+When your request names an absolute path, Sage adds a comparison to the model's context on each
+Supervisor and Mythic Operator turn of that request. This one is from a recorded mount table in
+Sage's tests:
+
+```text
+Paths in the current operator request, on callback 1 (mount table from Mythic task 1; lexical, by the longest covering mount point):
+  • /etc/fixture/marker → /dev/vda1 (254:1) at /var/lib/kubelet/pods/<pod uid>/volumes/kubernetes.io~configmap/fixture/marker, through the bind at /etc/fixture (only /var/lib/kubelet/pods/<pod uid>/volumes/kubernetes.io~configmap/fixture of that filesystem)
+  • /host/etc/fixture/marker → /dev/vda1 (254:1) at /etc/fixture/marker, through the whole filesystem mounted at /host (host identity unconfirmed)
+  Different files: the same filesystem (254:1), different paths within it. Sharing a device does not make two paths one file.
+```
+
+For each callback with a mount table, Sage lists the path you named and the same path under each
+mounted filesystem root. For a path already under one, it lists the rest of the path on the
+container's own root instead. Each line names the mount that covers the path, its device, and the
+path within that filesystem: the mount's root plus the rest of the path. Two paths are the same
+file only when the device and the path within it both match.
+
+The comparison is lexical. Sage resolves `..` and repeated slashes but does not follow symlinks,
+and it reads "unknown" when a mount's root is not a path, such as a network namespace. Only the
+current request's own text counts, not an earlier message. Sage compares at most three paths on at
+most three callbacks. A callback with only an operator label and no mount table reads as unknown,
+and a request that names no absolute path gets no comparison. The comparison does not pick a path or change a task: the card
+still labels the path the model proposed, and a read of a bind path stays available.
+
 When the mount table shows a Kubernetes pod, Sage also attaches a short reference to the turn
 pointing at the pod's service-account token and the API server. Its tradecraft library holds
 payload-agnostic references for container footholds, for reaching a node filesystem mounted into a

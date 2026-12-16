@@ -150,8 +150,11 @@ independent of your Max Steps setting.
 - `/callback-root` shows each callback's filesystem context: the Mythic task that read its mount
   table, the mounted filesystem roots it found, and any operator label. On a container callback that
   also sees a host filesystem under a mount such as `/host`, this is how Sage keeps the container's
-  own paths and the mounted host paths apart. `/callback-root <callback> <mount point>` records that
-  a mount is that callback's host root, and `/callback-root <callback> clear` removes the label. See
+  own paths and the mounted host paths apart. When your request names an absolute path, Sage also
+  shows the model which file that path reaches on each such callback, and which file the same path
+  reaches under the mounted root. A bind from the same disk shows as a different file.
+  `/callback-root <callback> <mount point>` is optional: it records that a mount is that callback's
+  host root, and `/callback-root <callback> clear` removes the label. See
   [Container footholds](/guides/container-footholds).
 
 In supervised mode, Sage also checks the Supervisor's closing against the steps it recorded for the
