@@ -119,6 +119,14 @@ scopes, including read scopes for read-only tools; see
 | `delete_payload` | Soft-delete a payload after verifying it has no callbacks | Guarded | `payload.write` |
 | `sandbox_exec` | Run untrusted code in Sage's isolated, ephemeral sandbox: a throwaway container or a confined local process (see [Sandbox executors](#sandbox-executors)) | Guarded | None (local only) |
 
+`get_all_task_output_by_task_id` takes only a `task_id`, unless the channel's
+[Task Output Limit](/guides/chat-config#advanced-configuration) is `0` (full output, in pages).
+Then it also takes an `offset`, and each read returns at most 96,000 characters with an
+`output_page` object: `offset`, `characters_returned`, `total_characters`, `truncated`, and
+`next_offset`. To read the next page, the model passes `next_offset` back as `offset`; on the last
+page, `next_offset` is `null`. With a custom limit (`1` to `96000`), the result carries the same
+`output_page` object, cut at the limit, with no next page.
+
 Each agent receives only its share of this list: the Mythic Operator handles callbacks, tasking,
 files, staged tools, credentials, tradecraft, capabilities, and the two ledger tools; the Mythic
 Payload agent handles payloads and C2 profiles; and the Sandbox agent holds `sandbox_exec`. The

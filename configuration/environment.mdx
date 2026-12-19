@@ -56,6 +56,7 @@ If you contribute to Sage from a source checkout, your local edits to this track
 | `mode` | `conversation` (default), `supervised`, or `auto` |
 | `policy_mode` | `hybrid` (default), `symbolic`, or `llm` capability selection |
 | `max_steps` | Model-step ceiling per chat request; unset defaults to `200`, `0` means unlimited |
+| `task_output_limit` | **Task Output Limit**: characters of each task's output the agents read and hand back. `-1` (default) keeps Sage's standard limits, `1` to `96000` sets a fixed cutoff, and `0` reads full output in pages. Set only in the channel configuration: no user secret or environment variable sets it. See [Chat channel configuration](/guides/chat-config#advanced-configuration) |
 | `SAGE_OPENAI_API` | **OpenAI API**: `chat_completions` or `responses` selects one; unset means Responses for `openai` on OpenAI's own API and Chat Completions everywhere else (`openai`, `litellm`, and `openai_compatible`) |
 | `SAGE_OPENAI_ACCESS_PROGRAM` | **OpenAI Daybreak**: `standard` (Off), `daybreak_blue`, or `daybreak_red`. Any value, `standard` included, requires the Responses API; unset sends Off on Responses |
 | `SAGE_OPENAI_SAFETY_IDENTIFIER` | **OpenAI Safety Identifier**: an optional stable pseudonym for the person using the chat, sent as `safety_identifier` (`openai`, `litellm`, and `openai_compatible`) |

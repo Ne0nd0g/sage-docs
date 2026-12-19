@@ -67,12 +67,44 @@ runs as a read-only conversation using the provider defaults.
   |---|---|
   | Mode | Whether actions need approval. Conversation (default) is read-only and runs no external actions. Supervised runs each guarded action only after you approve it. Autonomous runs actions without approval and pursues its prompt as the objective. |
   | Policy | Hybrid (default) has the model select from the complete deterministic admissible frontier at real branches or after supervised Respond guidance. Symbolic keeps deterministic first-admissible selection and cannot interpret Respond guidance. LLM calls the model on every nonempty frontier. Policy governs Sage's controller, which runs `auto` requests and supervised requests with a goal; supervised requests without a goal use the agent graph. |
+  | Task Output Limit | How many characters of each Mythic task's output the agents read and hand back to the Supervisor. `-1` (default) keeps Sage's standard limits, a whole number from `1` to `96000` sets a fixed cutoff per task, and `0` reads full output in pages. Only this field sets it; there is no user secret or environment variable for it. Details follow the table. |
   | Max Steps | Cap on model steps for each chat request; halts a runaway loop. Defaults to 200; 0 means unlimited. |
 
   No dialog field decides when a request stops: a channel goal, set in the chat with
   `/goal <text>`, does. See [Channel goals](/understand/authority-modes#channel-goals). The **Autonomous
   Solve** field of earlier releases is retired; a Supervised or Autonomous channel that had it on
   keeps its behavior through a migrated "each prompt is the goal" entry.
+
+  **Task Output Limit** applies when the Mythic Operator reads a task's output with
+  `get_all_task_output_by_task_id` and when its handback to the Supervisor carries an excerpt of
+  that output:
+
+  | Value | What the Mythic Operator reads | What the handback carries per task |
+  |---|---|---|
+  | `-1` (default) | Unchanged from earlier releases | 4,096 characters in Conversation and Autonomous, 24,000 in Supervised |
+  | `1` to `96000` | The output up to the limit | The output up to the limit |
+  | `0` | Pages of at most 96,000 characters; the model can ask for the next page | Each page read, up to 96,000 characters |
+
+  A blank field, and a channel created before the setting existed, behave as `-1`. With `-1`, the
+  handback carries at most 12,000 characters in total in Conversation and Autonomous, and 32,000
+  in Supervised. A custom limit also sets the length of the excerpts Sage itself adds to the
+  handback, for a task you approved in Supervised and for a task whose outcome Sage reconciled at
+  handback.
+
+  With `0`, Sage does not shorten a page further before the model sees it. The handback carries up
+  to 192,000 characters in total (two full pages), and Sage's own excerpts up to 96,000 characters
+  each. Reading the next page is the model's choice, through the tool's `offset` argument (see
+  [Tools](/reference/tools-and-capabilities#tools)). What `/report` retains from a request comes
+  from each task's first page only. Larger pages send more of each task's output to your model
+  provider and cost more tokens per request; that is the trade-off you opt into with `0` or a high
+  custom limit. Every read still goes through Mythic's API.
+
+  Any other value, a fraction included, fails the request with a message that lists the accepted
+  values, and the channel's session is left as it was: correct the value and send again. Changing
+  the setting on a channel that already has a conversation replaces that channel's session, as
+  changing Mode or Max Steps does: Sage asks you to start a new chat, and the earlier conversation's
+  scope and evidence do not carry over. Leaving the setting at `-1` keeps the conversation,
+  including on a channel from before the setting whose edit dialog later saves `-1`.
 </Accordion>
 
 <Accordion title="Behavior">
