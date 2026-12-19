@@ -87,7 +87,8 @@ runs as a read-only conversation using the provider defaults.
 
   A blank field, and a channel created before the setting existed, behave as `-1`. With `-1`, the
   handback carries at most 12,000 characters in total in Conversation and Autonomous, and 32,000
-  in Supervised. A custom limit also sets the length of the excerpts Sage itself adds to the
+  in Supervised. With a custom limit, the total is that mode's default or twice the limit,
+  whichever is larger. A custom limit also sets the length of the excerpts Sage itself adds to the
   handback, for a task you approved in Supervised and for a task whose outcome Sage reconciled at
   handback.
 
@@ -99,8 +100,9 @@ runs as a read-only conversation using the provider defaults.
   provider and cost more tokens per request; that is the trade-off you opt into with `0` or a high
   custom limit. Every read still goes through Mythic's API.
 
-  Any other value, a fraction included, fails the request with a message that lists the accepted
-  values, and the channel's session is left as it was: correct the value and send again. Changing
+  Any other value, a fraction included, fails the request with "Task Output Limit must be -1
+  (default), 0 (full output, in pages) or a whole number from 1 to 96,000 characters." The
+  channel's session is left as it was: correct the value and send again. Changing
   the setting on a channel that already has a conversation replaces that channel's session, as
   changing Mode or Max Steps does: Sage asks you to start a new chat, and the earlier conversation's
   scope and evidence do not carry over. Leaving the setting at `-1` keeps the conversation,

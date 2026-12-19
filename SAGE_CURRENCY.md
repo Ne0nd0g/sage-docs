@@ -458,14 +458,15 @@ recorded baseline stays `v0.5.0` until the release that ships it):
   `activate_skill` call for `/skill`. `understand/security-and-data-handling`: a named skill's text goes to the
   provider with that request, and with every chosen step in goal and auto requests.
 
-Task Output Limit (2026-12-19), on Sage branch `feature/task-output-limit` at `10bfc2e` (unreleased; the
+Task Output Limit (2026-12-19), on Sage branch `feature/task-output-limit` at `f8e7f44` (unreleased; the
 recorded baseline stays `v0.5.0` until the release that ships it):
 
 - `guides/chat-config`: the Task Output Limit row in the Authority fields, a table of what `-1`, `1` to `96000`
-  and `0` do to the Mythic Operator's read and the handback, the full-output sizes, `/report` using the first
-  page, invalid values, and that a change replaces the channel's session.
+  and `0` do to the Mythic Operator's read and the handback, the handback totals (a custom limit's is the mode's
+  default or twice the limit, whichever is larger), the full-output sizes, `/report` using the first page, the
+  invalid-value error from `task_output.py`, and that a change replaces the channel's session.
 - `reference/tools-and-capabilities`: `get_all_task_output_by_task_id` takes `offset` only in full-output mode,
-  and its `output_page` fields. `guides/models`: Task Output Limit joins the settings that start a new session.
-  `configuration/environment`: the `task_output_limit` row, channel configuration only.
+  and its `output_page` fields. `guides/models` and `guides/skills`: Task Output Limit joins the settings that
+  start a new session. `configuration/environment`: the `task_output_limit` row, channel configuration only.
 - `understand/security-and-data-handling` is unchanged: it states that task output reaches the model provider,
   not how much.
