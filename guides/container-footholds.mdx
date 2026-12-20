@@ -47,6 +47,12 @@ card. The card names each path the task carries as one of:
 - **the container's own root** (for example `/etc/os-release`, or `/host/../etc/os-release`, which
   climbs back out of the mount);
 - **unclassified**, for a value Sage cannot read as a single path, such as a shell command line.
+  One shell form is the exception: a `shell` command line that is exactly `cat` (or `/bin/cat`,
+  `/usr/bin/cat`) and one plain absolute path gets that path labelled. The label is about the
+  path only; it does not say the command will run or the read will succeed, and whether the
+  callback's agent can run the shell is a separate question. Any other command line, with quotes,
+  `$`, wildcards, options, redirection, `;`, `|`, a line break or a second operand, stays
+  unclassified.
 
 A path that leaves the mount through `..` is resolved without it, so `/host/../etc/os-release` is
 the container's own file, not the host's. The label is
@@ -80,6 +86,23 @@ mounted filesystem root. For a path already under one, it lists the rest of the 
 container's own root instead. Each line names the mount that covers the path, its device, and the
 path within that filesystem: the mount's root plus the rest of the path. Two paths are the same
 file only when the device and the path within it both match.
+
+When no filesystem other than the container's own root is mounted whole, there is nothing to
+compare against, so Sage says what a bind at the path you named shows instead: whether that path
+is the same path of the bind's filesystem or a different one, and that no path on the callback,
+that one included, is known to reach the path you named on another filesystem. This one is from
+Sage's tests, with the same pod's mount table minus its `/host` mounts:
+
+```text
+Paths in the current operator request, on callback 1 (mount table from Mythic task 1; lexical, by the longest covering mount point):
+  • /etc/fixture/marker → /dev/vda1 (254:1) at /var/lib/kubelet/pods/<pod uid>/volumes/kubernetes.io~configmap/fixture/marker, through the bind at /etc/fixture (only /var/lib/kubelet/pods/<pod uid>/volumes/kubernetes.io~configmap/fixture of that filesystem)
+  /etc/fixture/marker here is not /etc/fixture/marker of /dev/vda1 (254:1): the bind at /etc/fixture maps it to /var/lib/kubelet/pods/<pod uid>/volumes/kubernetes.io~configmap/fixture/marker in that filesystem.
+  No whole filesystem other than its own root is mounted on callback 1, so no path on it, /etc/fixture/marker included, is known to reach /etc/fixture/marker of another filesystem.
+```
+
+A bind of a node directory at the same path (a `hostPath` volume of `/etc/fixture` mounted at
+`/etc/fixture`) reads as the same path of that filesystem instead; the mount table still does not
+say whose filesystem that is.
 
 The comparison is lexical. Sage resolves `..` and repeated slashes but does not follow symlinks,
 and it reads "unknown" when a mount's root is not a path, such as a network namespace. Only the
