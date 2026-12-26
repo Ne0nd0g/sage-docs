@@ -472,7 +472,7 @@ recorded baseline stays `v0.5.0` until the release that ships it):
 - `understand/security-and-data-handling` is unchanged: it states that task output reaches the model provider,
   not how much.
 
-Callback facts and the container check (2026-12-25), on Sage branch `feature/callback-facts` at `4ed6ee9` (unreleased;
+Callback facts and the container check (2026-12-25), on Sage branch `feature/callback-facts` at `1e6c07f` (unreleased;
 the recorded baseline stays `v0.5.0` until the release that ships it):
 
 - `guides/container-footholds`: a "See what Sage knows about each callback" section (the facts line, the order in which

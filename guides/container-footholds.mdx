@@ -26,11 +26,12 @@ names comes first; the newest follow, up to 12. The section has a fixed size. Wh
 [mount layouts](#identify-the-current-root-and-mounts) do not all fit, these give way, in this order:
 
 1. the layouts of callbacks that are no longer active, oldest first;
-2. the length of the lines after the first: a short line keeps every fact, without the agent's own
-   system text and the notes on where each fact comes from;
-3. the layouts of the other active callbacks, oldest first, but not that of the step's callback;
-4. whole lines after the first;
-5. the end of the one layout that remains.
+2. the length of the lines after the first: a short line keeps every fact, without the notes on where
+   each comes from, and quotes the agent's own system text only when Sage has no name for that system;
+3. the layouts of the other active callbacks, oldest first, until one is left: that of the step's
+   callback or, when there is none, the newest;
+4. the end of that layout, though the step's own keeps at least half of the section;
+5. whole lines after the first.
 
 Sage tells the model how many layouts and lines it left out, and marks a layout that it cut.
 
@@ -87,7 +88,8 @@ label. A callback with no observed mount table and no label is not listed, becau
 paths is unknown until a task shows the layout.
 
 The model sees the layouts of up to six callbacks per turn, fewer when the
-[callback facts](#see-what-sage-knows-about-each-callback) need the room.
+[callback facts](#see-what-sage-knows-about-each-callback) need the room. That section gives the order
+in which layouts are left out, which also decides which six it sees.
 
 Sage treats a mounted filesystem's root as reachable but of unconfirmed identity. A mount table
 shows where a filesystem is mounted, not whose filesystem it is, so a mount at `/host` reads as
