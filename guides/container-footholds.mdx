@@ -1,6 +1,6 @@
 ---
 title: "Container footholds"
-description: "How Sage keeps a container callback's own paths separate from a mounted host filesystem, labels path scope on tasks and cards, and shows an unknown layout."
+description: "How Sage checks once whether a Linux callback is a container, states each callback's facts, and keeps a container's own paths separate from a mounted host filesystem."
 ---
 
 A callback inside a Linux container often sees a second filesystem mounted under a path such as
@@ -9,6 +9,58 @@ Sage keeps the two apart: it learns a callback's layout from the output of Mythi
 callback, shows which filesystem each path belongs to on every model turn, and labels the paths in a
 proposed task and its approval card. Every read and action is a Mythic task on the callback, as on
 any other foothold; Sage never connects to the node or the cluster itself.
+
+## See what Sage knows about each callback
+
+On every Supervisor and Mythic Operator turn, Sage gives the model one line of facts for each active
+callback. This one is from a recorded Poseidon callback in Sage's tests, with the names replaced:
+
+```text
+Callback 7 facts — system: Linux, reported by the agent ("Linux fixture-linux-host 6.1.0-37-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.1.140-1 (2025-05-22) x86_64"); architecture: "amd64"; host: "fixture-linux-host"; user: "fixture-linux-user"; privilege: not recorded as elevated (level 2 in Mythic's record); container: Kubernetes, by its mount table (task 2).
+```
+
+Everything up to the container status comes from Mythic's own callback record and costs no task. A
+value the agent did not report reads "unknown". Sage reads the record again for each turn, so a
+changed user or integrity level shows on the next one. The callback the current step works on comes
+first, then the newest, up to 12 as space allows; a last line counts the ones left out.
+
+The container status always gives its evidence or its reason:
+
+| Status | Meaning |
+|---|---|
+| Kubernetes, Docker, or "likely a container" | The mount table read by the named task shows a sign of it: a pod's service-account mount or a kubelet or K3s path for Kubernetes, a Docker container directory for Docker, an overlay root filesystem for a container of unknown kind. |
+| No container sign in its mount table | The named task read a complete mount table and none of the signs is in it. One file cannot prove a bare host, so Sage does not call it one. |
+| Unknown (not checked) | No task has read the mount table. This is also what a Windows or macOS callback shows. |
+| Unknown (check declined) | An operator rejected Sage's check. |
+| Unknown (check still running) or (could not be read) | The check's task, which the line names, has not finished, or its output is not a complete mount table. |
+
+The signs are data in Sage's tradecraft library, in the `environment_check` block at the top of
+`container-foothold-awareness.md`. You can
+[edit that file](/configuration/edit-files-from-mythic) to add, change, or remove a sign.
+
+### The one check on a new Linux callback
+
+Before the first raw payload command Sage runs on a Linux callback, it looks for a mount table that
+any task in the operation has already read. If there is none, Sage reads it once
+(`/proc/self/mountinfo`), as an ordinary Mythic task on that callback, and then runs the command.
+
+- In supervised mode the read gets its own approval card, before the card for your command. A
+  message above it says that the callback is new to Sage and why it reads the file.
+- In auto mode the read runs without a card, like any other task.
+- In conversation mode Sage never runs it.
+
+The answer is kept for the operation, so a later request, another chat, or a restart does not ask
+again. **Reject** runs your command without the check: the card for your command follows in the same
+request, the model is told that the check was declined, and Sage does not offer it on that callback
+again. **Respond** also skips the read, and Sage follows your text for the step instead; the next raw
+command on that callback brings the check back. After a rejected check or an unreadable answer, Sage
+offers the check once more if the callback's integrity level changes, because the earlier answer may
+no longer hold. You can also ask for the file to be read at any time, and Sage uses that task's
+output the same way.
+
+Sage does not run the check for a capability or a BloodHound collection, on a Windows or macOS
+callback, or when the payload has no loaded command that takes a program and its arguments. The
+read changes nothing on the target, but it does start one more process there.
 
 ## Identify the current root and mounts
 
@@ -133,10 +185,11 @@ is token theft rather than use of the pod's own identity.
 
 ## When the layout is unknown
 
-Until a Mythic task reads a callback's mount table or you label it, Sage has no filesystem context
-for that callback and does not assume a bare host. Its cards carry no path-scope lines, and when no callback in the
-operation has context the model's view is unchanged. When other callbacks do have context, the view
-also says that a callback it does not list has an unknown root.
+A callback's layout stays unknown until a task reads its mount table or you label it. That is the case
+when you rejected [the check](#the-one-check-on-a-new-linux-callback), when the read failed, or when no
+raw command has run there yet. Sage then does not assume a bare host. The facts line says that the container status is unknown
+and why, the callback's cards carry no path-scope lines, and when other callbacks do have a layout,
+the model's view also says that a callback it does not list has an unknown root.
 
 When you know the engagement's layout, tell Sage which mount is a callback's host root:
 

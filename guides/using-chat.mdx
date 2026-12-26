@@ -78,6 +78,12 @@ its limits, the Supervisor chooses the next step, and the next guarded action ar
 A step that already completed its action in the same request is not carded again. See
 [Bounded supervised steps](/understand/authority-modes#bounded-supervised-steps).
 
+The first raw command on a new Linux callback brings one extra card. Sage first asks to read the
+callback's mount table, to learn whether it runs in a container, and then shows the card for your
+command. Reject the first card to run your command without the check. Sage asks once per callback in
+an operation, and in auto mode it reads the file without a card. See
+[The one check on a new Linux callback](/guides/container-footholds#the-one-check-on-a-new-linux-callback).
+
 When the card shows a direct Mythic task proposal, it displays the deterministically prepared
 command and arguments. The step that proposed it names its one command, and a proposal for any
 other command is removed before its card. If the command schema or selected registered file changes

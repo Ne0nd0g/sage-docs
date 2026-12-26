@@ -89,7 +89,9 @@ entirely.
 In supervised mode, each delegation to a specialist is one bounded step. The Supervisor names the
 callback, the targets, and the result the step should produce; Sage checks that brief before the
 specialist starts, allows the step one guarded action, and hands the Supervisor a typed outcome read
-from Mythic rather than the specialist's own summary. Each specialist also receives Sage's previous
+from Mythic rather than the specialist's own summary. Before the first raw command on a new Linux
+callback, Sage adds one read of its own to that step, the
+[container check](/guides/container-footholds#the-one-check-on-a-new-linux-callback). Each specialist also receives Sage's previous
 reply in the chat as labelled data, so a follow-up such as "do option B" makes sense to it, but
 never an earlier specialist's own transcript. Reports from earlier steps reach the model as
 attributed, unverified data rather than in its own voice, and a report from earlier work does not
