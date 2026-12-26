@@ -30,10 +30,12 @@ names comes first; the newest follow, up to 12. The section has a fixed size. Wh
    each comes from, and quotes the agent's own system text only when Sage has no name for that system;
 3. the layouts of the other active callbacks, oldest first, until one is left: that of the step's
    callback or, when there is none, the newest;
-4. the end of that layout, though the step's own keeps at least half of the section;
+4. the end of that layout, though the step's own keeps about half of the section;
 5. whole lines after the first.
 
-Sage tells the model how many layouts and lines it left out, and marks a layout that it cut.
+Sage tells the model how many layouts and lines it left out, and marks a layout that it cut. When no
+callback is active there are no lines to make room for: the model sees the first six layouts by callback
+number, cut where the section ends.
 
 The container status always gives its evidence or its reason:
 
@@ -88,8 +90,8 @@ label. A callback with no observed mount table and no label is not listed, becau
 paths is unknown until a task shows the layout.
 
 The model sees the layouts of up to six callbacks per turn, fewer when the
-[callback facts](#see-what-sage-knows-about-each-callback) need the room. That section gives the order
-in which layouts are left out, which also decides which six it sees.
+[callback facts](#see-what-sage-knows-about-each-callback) need the room. That section says which ones
+it sees.
 
 Sage treats a mounted filesystem's root as reachable but of unconfirmed identity. A mount table
 shows where a filesystem is mounted, not whose filesystem it is, so a mount at `/host` reads as
