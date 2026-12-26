@@ -472,13 +472,13 @@ recorded baseline stays `v0.5.0` until the release that ships it):
 - `understand/security-and-data-handling` is unchanged: it states that task output reaches the model provider,
   not how much.
 
-Callback facts and the container check (2026-12-25), on Sage branch `feature/callback-facts` at `7c55bb1` (unreleased;
+Callback facts and the container check (2026-12-25), on Sage branch `feature/callback-facts` at `4ed6ee9` (unreleased;
 the recorded baseline stays `v0.5.0` until the release that ships it):
 
-- `guides/container-footholds`: a "See what Sage knows about each callback" section (the facts line, the container
-  statuses, where the signs are kept) with "The one check on a new Linux callback" (when it runs in each mode, what
+- `guides/container-footholds`: a "See what Sage knows about each callback" section (the facts line, the order in which
+  lines and layouts give way when they do not all fit, the container statuses, where the signs are kept) with "The one check on a new Linux callback" (when it runs in each mode, what
   Accept, Reject and Respond do, when it is offered again, where it does not run). "Identify the current root and
-  mounts" says which layouts are left out when they do not all fit. "When the layout is unknown" no
+  mounts" says how many layouts the model sees. "When the layout is unknown" no
   longer says that Sage has no context until a task reads the table.
 - `guides/using-chat`: the extra card on a new Linux callback in supervised, and none in auto.
 - `understand/authority-modes` and `understand/how-sage-works`: the check is the exception to one guarded action per

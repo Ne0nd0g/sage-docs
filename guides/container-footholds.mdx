@@ -21,9 +21,18 @@ Callback 7 facts — system: Linux, reported by the agent ("Linux fixture-linux-
 
 Everything up to the container status comes from Mythic's own callback record and costs no task. A
 value the agent did not report reads "unknown". Sage reads the record again for each turn, so a
-changed user or integrity level shows on the next one. The callback the current step works on comes
-first and always has its line. The newest follow, up to 12 as space allows, and a last line counts the
-ones left out.
+changed user or integrity level shows on the next one. On a Mythic Operator turn the callback its step
+names comes first; the newest follow, up to 12. The section has a fixed size. When the lines and the
+[mount layouts](#identify-the-current-root-and-mounts) do not all fit, these give way, in this order:
+
+1. the layouts of callbacks that are no longer active, oldest first;
+2. the length of the lines after the first: a short line keeps every fact, without the agent's own
+   system text and the notes on where each fact comes from;
+3. the layouts of the other active callbacks, oldest first, but not that of the step's callback;
+4. whole lines after the first;
+5. the end of the one layout that remains.
+
+Sage tells the model how many layouts and lines it left out, and marks a layout that it cut.
 
 The container status always gives its evidence or its reason:
 
@@ -77,9 +86,8 @@ read the mount table, the mounted filesystem roots it found (such as `/host`), a
 label. A callback with no observed mount table and no label is not listed, because the root of its
 paths is unknown until a task shows the layout.
 
-The model sees the layouts of up to six callbacks, within a fixed amount of text per turn. When they
-leave no room for the current callback's facts, Sage leaves out the oldest layouts, those of callbacks
-that are no longer active first, and tells the model how many it left out.
+The model sees the layouts of up to six callbacks per turn, fewer when the
+[callback facts](#see-what-sage-knows-about-each-callback) need the room.
 
 Sage treats a mounted filesystem's root as reachable but of unconfirmed identity. A mount table
 shows where a filesystem is mounted, not whose filesystem it is, so a mount at `/host` reads as
