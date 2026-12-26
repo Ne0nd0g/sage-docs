@@ -22,7 +22,8 @@ Callback 7 facts — system: Linux, reported by the agent ("Linux fixture-linux-
 Everything up to the container status comes from Mythic's own callback record and costs no task. A
 value the agent did not report reads "unknown". Sage reads the record again for each turn, so a
 changed user or integrity level shows on the next one. The callback the current step works on comes
-first, then the newest, up to 12 as space allows; a last line counts the ones left out.
+first and always has its line. The newest follow, up to 12 as space allows, and a last line counts the
+ones left out.
 
 The container status always gives its evidence or its reason:
 
@@ -52,8 +53,8 @@ any task in the operation has already read. If there is none, Sage reads it once
 The answer is kept for the operation, so a later request, another chat, or a restart does not ask
 again. **Reject** runs your command without the check: the card for your command follows in the same
 request, the model is told that the check was declined, and Sage does not offer it on that callback
-again. **Respond** also skips the read, and Sage follows your text for the step instead; the next raw
-command on that callback brings the check back. After a rejected check or an unreadable answer, Sage
+again. **Respond** also skips the read, and Sage follows your text for the step instead; the check comes back
+in your next request that runs a raw command on that callback. After a rejected check or an unreadable answer, Sage
 offers the check once more if the callback's integrity level changes, because the earlier answer may
 no longer hold. You can also ask for the file to be read at any time, and Sage uses that task's
 output the same way.
@@ -75,6 +76,10 @@ not admitted.
 read the mount table, the mounted filesystem roots it found (such as `/host`), and any operator
 label. A callback with no observed mount table and no label is not listed, because the root of its
 paths is unknown until a task shows the layout.
+
+The model sees the layouts of up to six callbacks, within a fixed amount of text per turn. When they
+leave no room for the current callback's facts, Sage leaves out the oldest layouts, those of callbacks
+that are no longer active first, and tells the model how many it left out.
 
 Sage treats a mounted filesystem's root as reachable but of unconfirmed identity. A mount table
 shows where a filesystem is mounted, not whose filesystem it is, so a mount at `/host` reads as
