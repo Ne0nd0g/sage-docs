@@ -109,6 +109,7 @@ scopes, including read scopes for read-only tools; see
 | `execute_capability` | Run one capability action, verify it, and record only proven effects | Guarded | `task.write` |
 | `ingest_collection` | Ingest a SharpHound or AzureHound collection into BloodHound | Guarded | `file.read` |
 | `read_engagement_state` | Read [Engagement State Ledger](/guides/engagement-ledger) rows by number or page | Read-only | None |
+| `read_source_review_findings` | Read up to 5 findings, by number, from the [source-review report](/guides/source-review-reports) you chose for this chat, or search them by words. Offered only to the Supervisor, while the chat has a report, in conversation mode or in supervised mode without a goal | Read-only | `file.read` |
 | `submit_engagement_evidence` | Send up to 20 Mythic task, `cred:<id>`, or `file:<id>` citations to the verifiers `/state reconcile` uses; the model never writes rows itself | Read-only | None |
 | `get_all_payloads` | Information about all built payloads | Read-only | None |
 | `get_c2_profiles_for_payload` | C2 profiles available for a payload type | Read-only | None |
@@ -195,7 +196,7 @@ no callbacks, no task output, or no files.
 | `operation.read` | Read the Mythic operation, including its operation UUID, which selects the operation's [Engagement State Ledger](/guides/engagement-ledger), retained `/report` observations, and saved chats. Without it, the ledger reports unavailable and `/report` refuses. |
 | `operator.read` | Read which operator issued each task, which ledger reconciliation records and `/report ghostwriter` names in a finding's consultant-only guidance. |
 | `eventlog.write` | Read, once per operation, the engagement marker that releases before 0.5 wrote in the operation's event log, to move the data they saved to the operation UUID (see [Runtime state and resets](/configuration/runtime-state)); and post a warning to the event log when BloodHound is not connected. Sage no longer writes the marker. Without this scope, data an earlier release saved for the operation cannot be matched to it. |
-| `file.read` | List and download files in Mythic's file store. It is Sage's preflight gate for `ingest_collection`, which downloads collections this way, and `list_staged_tools` uses it to check whether Mythic already holds a staged binary. |
+| `file.read` | List and download files in Mythic's file store. It is Sage's preflight gate for `ingest_collection`, which downloads collections this way, and `list_staged_tools` uses it to check whether Mythic already holds a staged binary. `/uploads` needs it to list and read [source-review reports](/guides/source-review-reports). |
 
 Payload type, command, and command-parameter metadata need no scope, so the discovery tools work
 with any token.
@@ -205,7 +206,7 @@ with any token.
 | Scope | Enables |
 |---|---|
 | `task.write` | Creating any Mythic task: `issue_task_and_waitfor_task_output`, `upload_file_by_file_uuid`, and the tasks `execute_capability` issues. Mythic requires it, and it is Sage's preflight gate for those tools; without it, Sage disables them. |
-| `file.write` | Registering files in Mythic: `ensure_tool_uploaded`, and capability steps that stage inputs. It is Sage's gate for `ensure_tool_uploaded`. |
+| `file.write` | Registering files in Mythic: `ensure_tool_uploaded`, capability steps that stage inputs, and the folder files you pick with `/uploads`. It is Sage's gate for `ensure_tool_uploaded`. |
 | `credential.write` | `add_credential`, and recording credentials a capability harvests. Includes `credential.read`. |
 | `credential.read` | `read_credentials`, if you do not grant `credential.write`. Leave both out to keep Sage away from the credential store. |
 | `payload.write` | `create_payload` and `delete_payload`. |
@@ -308,3 +309,11 @@ before using it. When Sage looks for a tool that is in neither the folder nor My
 to add it. Staging a file never authorizes running it: uploading it to a callback and tasking stay
 guarded. `download_tool` can also fetch a pinned, sha256-verified binary from its TTP source into
 this folder, with your approval.
+
+## Uploads folder
+
+`Payload_Type/sage/uploads/` holds files you want to give a chat, such as a
+[source-review report](/guides/source-review-reports). It is separate from the tool drop zone. No
+agent can read it or upload from it: `/uploads` lists it, and Sage uploads a file only when you pick
+it on that card. The folder ships empty, and a local image build leaves its contents out of the
+image.

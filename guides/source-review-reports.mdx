@@ -1,0 +1,137 @@
+---
+title: "Source-review reports"
+description: "Give a Sage chat a Codex Security Plugin report from Mythic, from Sage's uploads folder, or by pasting a finding, and ask about its findings."
+---
+
+Sage can answer questions from a source-code security report you already have. It reads one format,
+the Codex Security Plugin's `findings.json`, in conversation and supervised channels. You choose the
+report with one card, then ask about a finding by its number or in your own words.
+
+A report is input. It tells Sage what a code review found, and it
+[proves nothing about a target](#what-a-report-does-not-prove). Sage does not test the findings.
+
+## Before you start
+
+- The report's `findings.json`: document type `codex-security.findings`, schema version `1.0`, at most
+  8 MiB. Sage recognizes it by its content, so the file can have another name.
+- The `scan-manifest.json` from the same scan. It is optional, but it is the only file that states
+  the [source revision](#what-sage-knows-about-the-source-revision).
+- A chat in conversation or supervised mode. Auto refuses `/uploads`.
+- A channel token with `file.read`, to list Mythic's files and read the report, and `file.write`, to
+  upload from Sage's folder. See
+  [Minimum bot token scopes](/reference/tools-and-capabilities#minimum-bot-token-scopes).
+
+The findings you ask about, and the titles of the first 30, go to the chat's model provider. Check
+that your rules allow client source details there before you choose a report.
+
+## Give Sage a report
+
+### From Mythic
+
+<Steps>
+  <Step title="Upload both files to Mythic">
+    In the Mythic web UI, open **Search**, then **Files**, and upload `findings.json` and
+    `scan-manifest.json` to the current operation.
+  </Step>
+  <Step title="Choose the report">
+    Run `/uploads` in the chat and pick the report on the card.
+  </Step>
+</Steps>
+
+The card lists the reports among the 20 newest `.json` files of the operation. `/uploads <text>`
+filters by file name first, so it reaches an older report. To recognize a report, Sage downloads
+each candidate, and Mythic marks those files as downloaded.
+
+### From Sage's uploads folder
+
+Use this when the files are already on the Mythic host. Put both files in a folder of their own, so
+that several reports named `findings.json` can sit side by side:
+
+```text
+InstalledServices/sage/uploads/
+└── web-app/
+    ├── findings.json
+    └── scan-manifest.json
+```
+
+Run `/uploads` and pick `web-app/findings.json`. The card names the Mythic operation that receives
+the file and says whether Mythic already holds it. Your click uploads the report and its manifest;
+until then Sage uploads nothing. In conversation mode the click is the approval, for that upload
+only.
+
+Sage reads the top of `uploads/` and one folder down, and skips hidden files, symbolic links, and
+deeper folders. It takes the manifest only from the report's own folder. You can also pick any other
+file in the folder: Sage uploads it and answers with its Mythic file ID.
+
+<Warning>
+  Every operation on this Sage shares the `uploads/` folder, and any chat can list its files and
+  upload them to its own operation. Remove a client's files when you are done. A reinstall deletes
+  the folder, so keep your own copy.
+</Warning>
+
+### By pasting
+
+Paste one finding into a message, with your question. This needs no command and stores no choice.
+A finding on its own does not state the source revision, so Sage cannot name one.
+
+## Ask about a finding
+
+After you pick a report, Sage replies with its findings: number, severity, title, and first
+location. It makes no model call for that reply. Then ask in the same chat, for example:
+
+```text
+Explain finding 3.
+Which finding lets a user read someone else's record?
+```
+
+Sage reads up to five findings in full at a time and can search their titles, summaries, IDs, and
+file paths. Its answer should give the finding's ID, its file and line, and the source revision. The
+model writes that answer, so check it against the report before you act on it.
+
+If the channel is in supervised mode and has a [goal](/understand/authority-modes#channel-goals), Sage
+keeps your choice but does not read the report. Run `/goal clear` to ask about the findings.
+
+## What Sage knows about the source revision
+
+`findings.json` does not name the revision that was reviewed. Sage takes it from a
+`scan-manifest.json` whose scan ID matches the report and whose file list holds the report's exact
+SHA-256. Otherwise the revision is unknown, and Sage says why:
+
+| Reason Sage gives | What to do |
+|---|---|
+| No `scan-manifest.json` was found for this report | Put the manifest in the report's folder, or upload it to the same operation, then run `/uploads` again |
+| The manifest found belongs to another scan | Use the manifest from the same scan as the report |
+| The manifest found lists a different findings file | The report was edited or exported again after the scan; use the original pair |
+| The manifests found for this report disagree about its source | Remove the wrong manifest |
+| Its manifest names no source revision | The scan did not record one |
+
+## What a report does not prove
+
+- A finding does not show that a weakness exists on a running target. Only Mythic task output,
+  Mythic's credential store, or BloodHound facts from collected data can prove an effect.
+- Nothing in a report becomes a row in the [Engagement State Ledger](/guides/engagement-ledger).
+- A report sets no scope and approves no action. In supervised mode every guarded action still gets
+  its own card.
+- Sage marks report text as untrusted input to the model. That lowers the risk that instructions
+  hidden in a report steer Sage, and does not remove it.
+
+## Change or clear the report
+
+The choice belongs to one chat and survives a Sage restart. Run `/uploads` again to choose another
+report, or `/uploads clear` to stop using it. Clearing leaves the file in Mythic, and findings Sage
+already read stay in the chat's history. Sage's own database keeps the file's name, IDs, hashes, and
+revision, never the report's text.
+
+Before each request, Sage checks that Mythic still holds the file you chose. If the file is gone
+or its content changed, Sage tells you that it cannot read the report.
+
+## Troubleshooting
+
+| What you see | Cause and fix |
+|---|---|
+| No report is in this operation's Mythic files, and no file is in Sage's `uploads/` folder | The files are in another operation, deeper than one folder, or not in the supported format |
+| Your report is listed as **File**, not **Report** | The file is larger than 8 MiB, or is not a version `1.0` `codex-security.findings` document |
+| Mythic's files are not listed: this chat's token lacks the `file.read` permission | Give the channel token `file.read` |
+| Files in `uploads/` are not offered: this chat's token lacks the `file.write` permission | Give the channel token `file.write`, or upload the report to Mythic yourself |
+| That file changed or was removed after the card was shown | Nothing was uploaded; run `/uploads` again |
+| `/uploads` is available only in Conversation or Supervised mode | Switch with `/mode`, or use another chat |

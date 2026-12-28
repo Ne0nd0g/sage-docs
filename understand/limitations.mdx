@@ -91,6 +91,10 @@ evidence that the configuration works.
   `/report ghostwriter` needs a chat on OpenAI, LiteLLM Gateway, or Custom, served by a model that
   accepts a strict JSON response schema. Ghostwriter questions in chat work with every provider.
   See [Ghostwriter](/guides/ghostwriter).
+- **Source-review reports are read, not tested.** Sage reads one format, the Codex Security Plugin's
+  `findings.json` at schema version 1.0. It does not validate the findings against a target, a
+  channel goal cannot pursue them yet, and you cannot attach a file to a chat message. See
+  [Source-review reports](/guides/source-review-reports).
 - **Mythic service agents can look like footholds.** A service agent, such as Mythic's own
   Ghostwriter agent, creates a callback that stands for an outside service, and Sage may treat it
   as a target foothold. Install service agents in a different Mythic operation from the one Sage

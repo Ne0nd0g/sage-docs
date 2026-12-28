@@ -23,6 +23,10 @@ In conversation mode, a hand-off that still names a guarded tool or catalog proc
 before any specialist runs, with one message that names it and tells you to switch with
 `/mode supervised`. The Supervisor does not offer the Sandbox specialist in conversation mode.
 
+Conversation mode writes to Mythic's file store in one case: you run `/uploads` and pick a file from
+Sage's `uploads/` folder. Your click on that card is the approval, for that upload only, and the
+model cannot start one. See [Source-review reports](/guides/source-review-reports).
+
 ## Assisted mode is not a fourth mode
 
 The assisted product covers `conversation` and `supervised` together. It is not a separately

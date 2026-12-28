@@ -37,6 +37,7 @@ what the container reads, and the file browser is how you reach the files.
 | `ttps/*.md` | The TTP library the agents plan from | The next time an agent looks up a TTP |
 | `skills/` | Your [operator skills](/guides/skills), `reviews.yaml`, and `trust.yaml` | The next new chat |
 | `tools/` | Tool binaries you supply | The next `list_staged_tools` call or `/tools staged` |
+| `uploads/` | Files for a chat, such as a [source-review report](/guides/source-review-reports) | The next `/uploads` |
 | `.env` | Settings shared by every chat in the container | After you restart the Sage container |
 | `container/codex/.env` | Settings for the optional, experimental [coding-agent worker](/guides/coding-agent) | After you recreate the worker on the host |
 
@@ -162,7 +163,9 @@ and its list governs only Sage's built-in tools.
 
 `supervisor.md`, `generalist.md`, and `mythic_operator.md` list `activate_skill`, the tool that loads
 an [operator skill](/guides/skills). Removing it from a file takes skills away from that agent. If you
-keep one of these files from a release before skills, add `activate_skill` to its `tools` list.
+keep one of these files from a release before skills, add `activate_skill` to its `tools` list. In the
+same way, a `supervisor.md` kept from an earlier release needs `read_source_review_findings` in its
+`tools` list, or Sage cannot read a [source-review report](/guides/source-review-reports).
 
 ## Edit the TTP library
 
@@ -198,6 +201,16 @@ with no restart, and stages it into Mythic when an agent needs it; see
 the file browser has not been tested with Sage. If an upload fails, copy the file into
 `InstalledServices/sage/tools/` on the Mythic host instead.
 
+## Add a source-review report
+
+`uploads/` ships empty. Open `uploads/` in the file browser, select **Upload File**, and add the
+report's `findings.json` and its `scan-manifest.json`. Then run `/uploads` in a chat and pick the
+report; Sage does not upload it to Mythic before you do. The file browser cannot create a folder, so
+to keep two reports with the same file names, rename one report file, or make a folder for each
+report in `InstalledServices/sage/uploads/` on the Mythic host. See
+[Source-review reports](/guides/source-review-reports). This route has not been tested in the file
+browser; if an upload fails, copy the files on the host.
+
 ## Edit `.env`
 
 `.env` sits in the file browser's top folder and holds the settings shared by every chat in the
@@ -227,7 +240,7 @@ hold Sage's runtime state; to start clean, archive them as described in
 
 A reinstall (`mythic-cli install` over an existing Sage) deletes `InstalledServices/sage/` and
 copies a fresh one in its place, so it discards your edited prompts, TTP cards, skills,
-`reviews.yaml`, `trust.yaml`, `.env`, and tool binaries along with the runtime state. Download the files you changed before you reinstall. After
+`reviews.yaml`, `trust.yaml`, `.env`, tool binaries, and the files in `uploads/` along with the runtime state. Download the files you changed before you reinstall. After
 the reinstall, compare each saved prompt with the new release's file rather than copying it over:
 because the `tools` list narrows the agent's tool set, a prompt carried over from an older release
 can take away tools the new release added.

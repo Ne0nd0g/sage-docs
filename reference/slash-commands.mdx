@@ -33,6 +33,9 @@ noted).
 | `/report [identity]` | Show retained identity/membership observations shared across assisted chats in this operation engagement, unknown access prerequisites, and next checks: one bounded check, no new task |
 | `/report ghostwriter` | Draft one finding in the configured Ghostwriter report for each weakness this operation's engagement ledger proves. Two weakness classes are drafted so far; other proved rows are listed as proved, not drafted. Needs the **Ghostwriter URL** and **Ghostwriter Report ID** settings and your own `GHOSTWRITER_API_KEY` user secret, and drafting a new finding needs the OpenAI, LiteLLM Gateway, or Custom provider. See [Ghostwriter](/guides/ghostwriter) |
 | `/report ghostwriter check` | Change nothing: show each Ghostwriter setting and where it came from, your Ghostwriter role, whether the report is visible, the size of the findings library, and whether the server has every operation drafting needs. Neither Ghostwriter command shows the token |
+| `/uploads` | Show one card with the [source-review reports](/guides/source-review-reports) in this operation's Mythic files and the files in Sage's `uploads/` folder. Pick a report to use it in this chat, or another file to upload it to Mythic. Nothing is uploaded until you pick |
+| `/uploads <text>` | Show only files whose name contains the text |
+| `/uploads clear` | Stop using this chat's report; the file stays in Mythic |
 | `/stop` | Cooperatively stop the running agent on this channel, including while it waits on a Mythic task's output, and close the channel's coding-agent connection (its saved model selection stays) |
 | `/bloodhound [force] [dir]` | Connect, report, or rebind the BloodHound MCP, reporting connection and ingest readiness separately; see [BloodHound](/guides/bloodhound) |
 | `/mcp <list\|tools\|call\|connect\|disconnect\|policy>` | Manage MCP servers; see [Connecting MCP servers](/guides/mcp-servers) |
@@ -66,6 +69,7 @@ Available with the separate `Sage Watcher` model; see the
   reading `/state` does not add rows.
 - `/report`, including `/report ghostwriter`, is available only in conversation and supervised
   mode.
+- `/uploads` is available only in conversation and supervised mode and makes no model call.
 - `/acp` never builds or calls a Sage model, and the `Sage Watcher` model does not offer it.
 - `/skills` reads the skill folders as a new chat would. A chat already running keeps the skills it
   started with, and `/skills` says when they differ from what it shows.
