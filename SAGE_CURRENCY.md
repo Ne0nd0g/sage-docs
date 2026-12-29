@@ -498,3 +498,13 @@ recorded baseline stays `v0.5.0` until the release that ships it):
   `understand/limitations`: one format, no validation, no goal, no attachments.
 - `configuration/edit-files-from-mythic`: the `uploads/` row, adding a report, the reinstall warning, and the reader in
   a kept `supervisor.md`. Adding files through the file browser is not tested.
+
+Pasted finding references (2026-12-29), checked against Sage `feature/source-review-intake` at `31a1022`
+(unreleased; the recorded release baseline is unchanged):
+
+- `guides/source-review-reports` and `understand/security-and-data-handling`: a completed ordinary Conversation or
+  Supervised answer retains the pasted canonical finding ID when there is no chosen report or goal. Source:
+  `ai/langgraph/source_review_report.py` (`pasted_finding_id`, `with_pasted_finding_id`) and `sage_chat/service.py`
+  (`SageChat.chat`, before `record_final_response`). The citation attributes input; it supplies no source revision,
+  execution authority or proof of a target effect. Recorded-shape tests exercise the terminal answer and lifecycle
+  record; live confirmation remains pending.

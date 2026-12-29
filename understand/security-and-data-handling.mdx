@@ -76,7 +76,10 @@ When this page and the repository document disagree, the repository document is 
   and attack steps. While a chat uses a report, each Supervisor model call carries the report's file
   name, producer, scan ID, source revision, severity counts, and first 30 finding titles. The
   findings Sage reads go to the model provider in full, with the scan's limitations. They also stay
-  in the chat's history and Phoenix's traces after you clear the report. The `uploads/` folder is
+  in the chat's history and Phoenix's traces after you clear the report. A pasted finding remains
+  ordinary chat input. Its finding ID may also appear as a source-input citation in the final
+  response and request lifecycle record; the citation supplies no execution authority or target
+  evidence. The `uploads/` folder is
   shared by every operation on this Sage: any Conversation or Supervised chat whose token has
   `file.write` can list its files and upload them to its own operation. Mythic's container file
   browser may also show the folder; that has not been tested. Remove a client's files after use.

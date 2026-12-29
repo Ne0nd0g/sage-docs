@@ -72,7 +72,11 @@ file in the folder: Sage uploads it and answers with its Mythic file ID.
 ### By pasting
 
 Paste one finding into a message, with your question. This needs no command and stores no choice.
-A finding on its own does not state the source revision, so Sage cannot name one.
+You can paste the JSON object directly or inside a JSON code block. For an ordinary question in a
+Conversation or Supervised chat with no chosen report or goal, Sage retains the object's `findingId`
+in its completed answer. If the answer omits it, Sage adds an escaped line labelled **Source-review
+input finding ID**. This identifies your input; it does not establish that the finding is verified.
+A finding on its own has no paired scan manifest, so Sage cannot establish the source revision.
 
 ## Ask about a finding
 
