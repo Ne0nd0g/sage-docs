@@ -74,11 +74,12 @@ When this page and the repository document disagree, the repository document is 
   drafts in Ghostwriter; an operation-memory wipe does not reach them.
 - A [source-review report](/guides/source-review-reports) can hold client source paths, code details,
   and attack steps. While a chat uses a report, each Supervisor model call carries the report's file
-  name, scan ID, source revision, severity counts, and first 30 finding titles, and the findings
-  Sage reads go to the model provider in full. They also stay in the chat's history and Phoenix's
-  traces after you clear the report. The `uploads/` folder is shared by every operation on this Sage:
-  any chat can list its files and upload them to its own operation. Mythic's container file browser
-  may also show the folder; that has not been tested. Remove a client's files after use.
+  name, producer, scan ID, source revision, severity counts, and first 30 finding titles. The
+  findings Sage reads go to the model provider in full, with the scan's limitations. They also stay
+  in the chat's history and Phoenix's traces after you clear the report. The `uploads/` folder is
+  shared by every operation on this Sage: any Conversation or Supervised chat whose token has
+  `file.write` can list its files and upload them to its own operation. Mythic's container file
+  browser may also show the folder; that has not been tested. Remove a client's files after use.
 - `sage.db` keeps the state a chat needs to [continue after a restart](/configuration/runtime-state#what-a-restart-does-to-your-chats),
   including conversation messages and pending approvals. A paused request's saved state holds
   identities, counters, and digests, never text bodies or argument values. Restrict access to the
