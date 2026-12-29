@@ -486,7 +486,7 @@ the recorded baseline stays `v0.5.0` until the release that ships it):
   step, and on `understand/authority-modes` also to Reject denying equivalent actions.
 - `guides/engagement-ledger`: the facts line and the check are not ledger rows.
 
-Source-review reports (2026-12-28), on Sage branch `feature/source-review-intake` at `6099d6c` (unreleased; the
+Source-review reports (2026-12-28), on Sage branch `feature/source-review-intake` at `2824656` (unreleased; the
 recorded baseline stays `v0.5.0` until the release that ships it):
 
 - New page `guides/source-review-reports`: the format, the three ways to give Sage a report, asking about a finding,
